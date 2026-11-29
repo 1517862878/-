@@ -8,6 +8,9 @@
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
   'link', 'meta', 'param', 'source', 'track', 'wbr']);
 
+/* 内容按原始文本处理、不解析内部标签的元素 */
+const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title']);
+
 /* ---------------- 解析 HTML ---------------- */
 function parseHTML(html, doc, rootNode) {
   const root = rootNode || doc.createDocumentFragment();
@@ -65,6 +68,20 @@ function parseHTML(html, doc, rootNode) {
       else el.setAttribute(k, attrs[k]);
     }
     appendChild(top().node, el, doc);
+
+    /* 原始文本元素：script / textarea / title / style 内部内容不被当作 HTML 解析 */
+    if (RAW_TEXT_TAGS.has(tag)) {
+      const closeTag = '</' + tag;
+      const closeIdx = html.toLowerCase().indexOf(closeTag, gt + 1);
+      if (closeIdx < 0) { i = html.length; continue; }
+      const rawContent = html.slice(gt + 1, closeIdx);
+      const textNode = doc.createTextNode(rawContent);
+      appendChild(el, textNode, doc);
+      el._rawText = rawContent;
+      const afterClose = html.indexOf('>', closeIdx);
+      i = afterClose < 0 ? html.length : afterClose + 1;
+      continue;
+    }
 
     if (!selfClose && !VOID_TAGS.has(tag)) {
       stack.push({ node: el, tag });

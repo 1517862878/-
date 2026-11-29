@@ -4,13 +4,31 @@
 
 > 不需要安装、不需要联网、不上传任何图片。所有计算在你的浏览器里完成。
 
+**当前版本：v1.00** · [下载最新版](https://github.com/1517862878/-/releases/latest) · [更新日志](CHANGELOG.md)
+
 ## 快速开始
 
-1. 下载或克隆本仓库
-2. **双击 `index.html`**（推荐 Chrome / Edge 最新版）
-3. 把图片或整个文件夹拖进左侧虚线框
-4. 右边调节规格，或点「快速预设」选个风格
-5. 「保存当前」导出单张，或「批量导出 ZIP」一次打包全部
+### 方式一：单文件版（推荐给普通用户）
+
+下载 [`pixelizer-1.00.html`](https://github.com/1517862878/-/releases/latest)，
+**双击打开即可**。就一个文件，可以随便拷到 U 盘或桌面。
+
+### 方式二：源码版（推荐给想改代码的人）
+
+```bash
+git clone https://github.com/1517862878/-.git
+```
+
+然后双击 `index.html`。功能与单文件版完全一致。
+
+---
+
+打开后：
+
+1. 点「＋ 添加图片」，或直接把图片 / 整个文件夹**拖进左侧虚线框**
+2. 左栏点选任意一张，中间立刻显示像素化结果
+3. 右边「快速预设」点一个风格，或自己拖滑杆微调
+4. 「保存当前」导出这一张，或「批量导出 ZIP」一次性打包全部
 
 详见 [启动说明.txt](启动说明.txt)。
 
@@ -71,7 +89,9 @@ B 级的输入永远是**网格**而非原图，因此量化成本与源图分�
 ```
 像素/
 ├─ index.html            唯一入口，双击运行
+├─ build.py              构建单文件发行版
 ├─ 启动说明.txt          完整使用说明
+├─ CHANGELOG.md          更新日志
 ├─ css/
 │  └─ app.css            暗色主题三栏布局
 ├─ js/
@@ -86,23 +106,38 @@ B 级的输入永远是**网格**而非原图，因此量化成本与源图分�
 │  └─ palettes.js        13 套内置调色板色值
 ├─ docs/
 │  └─ pixelizer-design.md  设计与实现方案
-└─ test/                 自测套件（148 项断言）
+├─ dist/                 构建产物（单文件发行版）
+└─ test/                 自测套件（179 项断言）
 ```
+
+## 构建
+
+源码是多文件工程（便于维护），发布时用 `build.py` 内联成单文件：
+
+```bash
+python build.py --version 1.00
+# 输出 dist/pixelizer-1.00.html
+```
+
+单文件版与源码版共用同一套源码，功能完全一致。
 
 ## 测试
 
 需要 Node.js。在项目根目录运行：
 
 ```bash
-node test/logic.test.js          # CRC32 / 颜色空间 / 调色板 / 抖动 / ZIP   35 项
-node test/canvas.test.js         # 重采样 / 黑边回归 / 最近邻 / 画布上限     27 项
-node test/dom.contract.test.js   # DOM 契约 / 脚本顺序 / 参数配对            40 项
-node test/ui.integration.test.js # 完整启动链路 + 导入 + 导出               46 项
+node test/logic.test.js          # CRC32 / 颜色空间 / 调色板 / 抖动 / ZIP      35 项
+node test/canvas.test.js         # 重采样 / 黑边回归 / 最近邻 / 画布上限        27 项
+node test/dom.contract.test.js   # DOM 契约 / 脚本顺序 / 参数配对               40 项
+node test/ui.integration.test.js # 完整启动链路 + 导入 + 导出                  46 项
+node test/dist.test.js           # 单文件发行版完整性 + 真实执行                31 项
 ```
 
-合计 **148 项**，当前全部通过。
+合计 **179 项**，当前全部通过。
 
 `test/canvas.test.js` 里的「黑边回归」测试带了一个**朴素平均对照组**——先证明错误实现确实会产生暗像素，再验证本实现没有，这样才有说服力。
+
+`test/dist.test.js` 会真实执行构建产物里的每一段内联脚本，确认单文件版不是「能生成但跑不起来」。
 
 ## 已知限制
 

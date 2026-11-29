@@ -33,3 +33,6 @@ __pycache__/
 导出/
 output/
 *.zip.tmp
+
+# ---- 构建产物（由 CI/本地 build.py 生成，走 Release 附件分发） ----
+dist/
