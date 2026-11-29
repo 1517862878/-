@@ -21,10 +21,11 @@ test/edge-dom.txt
 test/edge-err.txt
 test/chrome-profile/
 test/headless.html
+test/open-vscode.bat
 *.log
 
 # ---- 依赖（本项目零依赖，仅防御） ----
-node_modules/
+node_modules/**
 __pycache__/
 *.pyc
 
