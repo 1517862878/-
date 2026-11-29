@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>像素工坊 Pixelizer — 批量图片转像素图</title>
+<link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+
+<!-- ============ 顶栏 ============ -->
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">▛▞</span>
+    <div class="brand-txt">
+      <h1>像素工坊 <em>Pixelizer</em></h1>
+      <p>批量图片 → 像素图 · 规格自由调节 · 纯本地处理</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button id="btn-add" class="btn primary">＋ 添加图片</button>
+    <button id="btn-add-folder" class="btn">＋ 添加文件夹</button>
+    <button id="btn-clear" class="btn ghost">清空列表</button>
+    <span class="sep"></span>
+    <button id="btn-export-one" class="btn">保存当前</button>
+    <button id="btn-export-all" class="btn accent">批量导出 ZIP</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ============ 左：图片列表 ============ -->
+  <aside class="panel panel-left" id="panel-left">
+    <div class="panel-head">
+      <h2>图片队列 <span id="queue-count" class="badge">0</span></h2>
+      <div class="head-tools">
+        <button id="btn-sort" class="mini" title="按文件名排序">A↕Z</button>
+      </div>
+    </div>
+    <div id="dropzone" class="dropzone">
+      <div class="dz-icon">🖼</div>
+      <p class="dz-main">拖放图片 / 文件夹到此处</p>
+      <p class="dz-sub">支持 PNG · JPG · WebP · GIF · BMP · AVIF<br />也可以点击「添加图片」选择文件</p>
+    </div>
+    <ul id="list" class="img-list"></ul>
+    <div class="panel-foot">
+      <div class="progress-wrap" id="progress-wrap" hidden>
+        <div class="progress"><i id="progress-bar"></i></div>
+        <span id="progress-txt">0 / 0</span>
+      </div>
+      <div id="list-hint" class="hint">列表为空</div>
+    </div>
+  </aside>
+
+  <!-- ============ 中：预览 ============ -->
+  <section class="panel panel-center">
+    <div class="panel-head center-head">
+      <h2>预览 <span id="preview-name" class="sub">—</span></h2>
+      <div class="head-tools">
+        <div class="seg" id="view-mode">
+          <button data-mode="result" class="on">结果</button>
+          <button data-mode="split">分屏</button>
+          <button data-mode="source">原图</button>
+        </div>
+        <select id="zoom" class="mini-sel" title="预览缩放">
+          <option value="fit">适应窗口</option>
+          <option value="1">100%</option>
+          <option value="2">200%</option>
+          <option value="4">400%</option>
+          <option value="8">800%</option>
+        </select>
+        <label class="chk mini"><input type="checkbox" id="chk-grid" /> 网格线</label>
+        <label class="chk mini"><input type="checkbox" id="chk-checker" checked /> 棋盘底</label>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="stage-inner" id="stage-inner">
+        <div class="canvas-box" id="box-source" hidden>
+          <canvas id="cv-source"></canvas>
+          <span class="tag">原图</span>
+        </div>
+        <div class="canvas-box" id="box-result">
+          <div class="cv-stack">
+            <canvas id="cv-result"></canvas>
+            <canvas id="cv-grid"></canvas>
+          </div>
+          <span class="tag" id="tag-result">结果</span>
+        </div>
+      </div>
+      <div class="stage-empty" id="stage-empty">
+        <div class="se-icon">▚▞</div>
+        <p>还没有图片</p>
+        <p class="se-sub">导入图片后，这里会实时显示像素化结果</p>
+      </div>
+    </div>
+
+    <div class="stage-info">
+      <span id="info-size">—</span>
+      <span id="info-out">—</span>
+      <span id="info-colors">—</span>
+      <span id="info-time">—</span>
+    </div>
+  </section>
+
+  <!-- ============ 右：参数 ============ -->
+  <aside class="panel panel-right">
+    <div class="panel-head">
+      <h2>规格参数</h2>
+      <div class="head-tools">
+        <button id="btn-reset" class="mini" title="恢复默认">重置</button>
+      </div>
+    </div>
+
+    <div class="params" id="params">
+
+      <!-- 预设 -->
+      <details class="grp" open>
+        <summary>快速预设</summary>
+        <div class="grp-body">
+          <div class="preset-row" id="preset-row"></div>
+          <div class="row two">
+            <button id="btn-save-preset" class="btn tiny">导出参数 JSON</button>
+            <button id="btn-load-preset" class="btn tiny">导入参数 JSON</button>
+          </div>
+          <input type="file" id="file-preset" accept=".json,application/json" hidden />
+        </div>
+      </details>
+
+      <!-- 网格 -->
+      <details class="grp" open>
+        <summary>像素网格</summary>
+        <div class="grp-body">
+          <div class="field">
+            <label>尺寸模式</label>
+            <select data-p="sizeMode">
+              <option value="width">按目标像素宽</option>
+              <option value="block">按每格源像素</option>
+              <option value="fixed">固定宽高</option>
+            </select>
+          </div>
+          <div class="row two" data-when="width">
+            <div class="field">
+              <label>像素宽 <b data-out="width">64</b></label>
+              <input type="range" data-p="width" min="8" max="512" step="1" />
+            </div>
+            <div class="field">
+              <label>像素高 <b data-out="height">自动</b></label>
+              <input type="range" data-p="height" min="8" max="512" step="1" disabled />
+            </div>
+          </div>
+          <div class="field" data-when="block">
+            <label>每格源像素 <b data-out="blockSize">16</b></label>
+            <input type="range" data-p="blockSize" min="2" max="64" step="1" />
+          </div>
+          <label class="chk"><input type="checkbox" data-p="lockRatio" checked /> 锁定宽高比</label>
+          <div class="field">
+            <label>取样核</label>
+            <select data-p="sample">
+              <option value="area">精确面积平均（推荐）</option>
+              <option value="halve">两遍减半（更快）</option>
+              <option value="bilinear">双线性</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <!-- 色彩 -->
+      <details class="grp">
+        <summary>色彩调整</summary>
+        <div class="grp-body">
+          <div class="field"><label>亮度 <b data-out="brightness">0</b></label>
+            <input type="range" data-p="brightness" min="-100" max="100" step="1" /></div>
+          <div class="field"><label>对比度 <b data-out="contrast">0</b></label>
+            <input type="range" data-p="contrast" min="-100" max="100" step="1" /></div>
+          <div class="field"><label>饱和度 <b data-out="saturation">100</b></label>
+            <input type="range" data-p="saturation" min="0" max="200" step="1" /></div>
+          <div class="field"><label>色相 <b data-out="hue">0</b></label>
+            <input type="range" data-p="hue" min="-180" max="180" step="1" /></div>
+          <div class="field"><label>伽马 <b data-out="gamma">1.00</b></label>
+            <input type="range" data-p="gamma" min="0.2" max="3" step="0.05" /></div>
+          <label class="chk"><input type="checkbox" data-p="invert" /> 反相</label>
+        </div>
+      </details>
+
+      <!-- 调色板 -->
+      <details class="grp" open>
+        <summary>调色板与量化</summary>
+        <div class="grp-body">
+          <div class="field"><label>模式</label>
+            <select data-p="paletteMode">
+              <option value="auto">自动提取（按图片）</option>
+              <option value="preset">内置调色板</option>
+              <option value="gray">灰阶</option>
+              <option value="binary">二值（黑白）</option>
+              <option value="none">不量化（保留原色）</option>
+            </select>
+          </div>
+          <div class="field" data-when="auto,preset,gray">
+            <label>颜色数 <b data-out="colors">16</b></label>
+            <input type="range" data-p="colors" min="2" max="64" step="1" />
+          </div>
+          <div class="field" data-when="preset">
+            <label>内置调色板</label>
+            <select data-p="paletteName" id="sel-palette"></select>
+            <div class="swatches" id="swatch-box"></div>
+          </div>
+          <div class="field" data-when="preset">
+            <label>颜色裁剪 <b data-out="presetLimit">全部</b></label>
+            <input type="range" data-p="presetLimit" min="0" max="64" step="1" value="0" />
+          </div>
+          <div class="field"><label>颜色距离</label>
+            <select data-p="distance">
+              <option value="weighted">加权 RGB（快）</option>
+              <option value="lab">OKLab（更准）</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <!-- 抖动 -->
+      <details class="grp">
+        <summary>抖动</summary>
+        <div class="grp-body">
+          <div class="field"><label>算法</label>
+            <select data-p="dither">
+              <option value="none">无</option>
+              <option value="fs" selected>Floyd–Steinberg</option>
+              <option value="atkinson">Atkinson</option>
+              <option value="burkes">Burkes</option>
+              <option value="sierra">Sierra</option>
+              <option value="stucki">Stucki</option>
+              <option value="bayer2">Bayer 2×2</option>
+              <option value="bayer4">Bayer 4×4</option>
+              <option value="bayer8">Bayer 8×8</option>
+            </select>
+          </div>
+          <div class="field"><label>抖动强度 <b data-out="ditherAmount">60</b>%</label>
+            <input type="range" data-p="ditherAmount" min="0" max="100" step="1" /></div>
+          <label class="chk"><input type="checkbox" data-p="serpentine" checked /> 蛇形扫描</label>
+        </div>
+      </details>
+
+      <!-- 透明 -->
+      <details class="grp">
+        <summary>透明通道</summary>
+        <div class="grp-body">
+          <div class="field"><label>透明处理</label>
+            <select data-p="alphaMode">
+              <option value="binary">二值硬边（游戏素材）</option>
+              <option value="keep">保留 alpha</option>
+              <option value="flatten">合成到背景色</option>
+            </select>
+          </div>
+          <div class="field" data-when="binary,flatten"><label>alpha 阈值 <b data-out="alphaThreshold">128</b></label>
+            <input type="range" data-p="alphaThreshold" min="0" max="255" step="1" /></div>
+          <div class="field" data-when="flatten"><label>背景色</label>
+            <input type="color" data-p="bgColor" value="#ffffff" /></div>
+        </div>
+      </details>
+
+      <!-- 导出 -->
+      <details class="grp" open>
+        <summary>放大与导出</summary>
+        <div class="grp-body">
+          <div class="field"><label>放大倍数 <b data-out="scale">8</b>×</label>
+            <input type="range" data-p="scale" min="1" max="32" step="1" /></div>
+          <div class="field"><label>导出格式</label>
+            <select data-p="format">
+              <option value="png">PNG（无损 / 支持透明）</option>
+              <option value="webp">WebP（无损）</option>
+              <option value="jpeg">JPEG（有损 / 无透明）</option>
+            </select>
+          </div>
+          <div class="field" data-when="jpeg"><label>JPEG 质量 <b data-out="jpegQuality">90</b></label>
+            <input type="range" data-p="jpegQuality" min="50" max="100" step="1" /></div>
+          <div class="field"><label>文件名模板</label>
+            <input type="text" data-p="nameTpl" class="txt" spellcheck="false" /></div>
+          <div class="hint tiny">可用变量：{name} {W} {H} {n} {i}</div>
+        </div>
+      </details>
+
+      <details class="grp">
+        <summary>性能</summary>
+        <div class="grp-body">
+          <div class="field"><label>并发数 <b data-out="concurrency">2</b></label>
+            <input type="range" data-p="concurrency" min="1" max="4" step="1" /></div>
+        </div>
+      </details>
+
+    </div>
+  </aside>
+</main>
+
+<div id="toast" class="toast"></div>
+<input type="file" id="file-input" accept="image/*" multiple hidden />
+<input type="file" id="folder-input" webkitdirectory directory multiple hidden />
+
+<!-- ===== 脚本装载顺序（file:// 下必须用经典 script） ===== -->
+<script src="js/util/crc32.js"></script>
+<script src="js/util/color.js"></script>
+<script src="js/util/format.js"></script>
+<script src="js/util/debounce.js"></script>
+<script src="data/palettes.js"></script>
+<script src="js/io/decode.js"></script>
+<script src="js/io/download.js"></script>
+<script src="js/core/resample.js"></script>
+<script src="js/core/adjust.js"></script>
+<script src="js/core/palette.js"></script>
+<script src="js/core/quantize.js"></script>
+<script src="js/core/dither.js"></script>
+<script src="js/core/pipeline.js"></script>
+<script src="js/core/upscale.js"></script>
+<script src="js/core/exporter.js"></script>
+<script src="js/core/zip.js"></script>
+<script src="js/queue/queue.js"></script>
+<script src="js/ui/params.js"></script>
+<script src="js/ui/list.js"></script>
+<script src="js/ui/dropzone.js"></script>
+<script src="js/ui/preview.js"></script>
+<script src="js/ui/actions.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>

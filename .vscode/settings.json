@@ -1,0 +1,48 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\r\n",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "files.exclude": {
+    "**/.git": true,
+    "**/test/chrome-profile": true
+  },
+  "search.exclude": {
+    "**/test/samples/**": true,
+    "**/test/chrome-profile": true
+  },
+
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.detectIndentation": false,
+  "editor.rulers": [100],
+  "editor.formatOnSave": false,
+  "editor.wordWrap": "off",
+
+  "[javascript]": {
+    "editor.tabSize": 2
+  },
+  "[html]": {
+    "editor.tabSize": 2
+  },
+  "[css]": {
+    "editor.tabSize": 2
+  },
+
+  "files.associations": {
+    "*.txt": "plaintext"
+  },
+
+  "html.format.wrapLineLength": 0,
+  "css.lint.unknownAtRules": "ignore",
+  "javascript.suggest.autoImports": false,
+
+  "liveServer.settings.root": "/",
+  "liveServer.settings.port": 5500,
+  "liveServer.settings.donotShowInfoMsg": true,
+  "liveServer.settings.ignoreFiles": [
+    ".vscode/**",
+    "**/*.test.js",
+    "test/**"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "测试：全部",
+      "type": "shell",
+      "command": "node test/logic.test.js && node test/canvas.test.js && node test/dom.contract.test.js && node test/ui.integration.test.js",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "测试：逻辑",
+      "type": "shell",
+      "command": "node test/logic.test.js",
+      "group": "test",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "测试：Canvas",
+      "type": "shell",
+      "command": "node test/canvas.test.js",
+      "group": "test",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "测试：DOM 契约",
+      "type": "shell",
+      "command": "node test/dom.contract.test.js",
+      "group": "test",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "测试：UI 集成",
+      "type": "shell",
+      "command": "node test/ui.integration.test.js",
+      "group": "test",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "语法检查：全部 JS",
+      "type": "shell",
+      "command": "for f in js/util/*.js js/io/*.js js/core/*.js js/queue/*.js js/ui/*.js js/boot.js data/*.js; do node --check \"$f\" || exit 1; done; echo '全部通过'",
+      "group": "test",
+      "presentation": { "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "在浏览器中打开",
+      "type": "shell",
+      "command": "start \"\" index.html",
+      "windows": {
+        "command": "start \"\" index.html"
+      },
+      "presentation": { "reveal": "never" },
+      "problemMatcher": []
+    }
+  ]
+}

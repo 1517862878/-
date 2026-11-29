@@ -1,0 +1,109 @@
+/* ===========================================================
+   core/exporter.js — 编码与命名
+   =========================================================== */
+(function (PX) {
+  'use strict';
+
+  var MIME = {
+    png: 'image/png',
+    webp: 'image/webp',
+    jpeg: 'image/jpeg'
+  };
+
+  /**
+   * canvas → Blob，超大画布 toBlob 可能返回 null，回退 toDataURL
+   */
+  function canvasToBlob(canvas, format, quality) {
+    var mime = MIME[format] || 'image/png';
+    var q = format === 'jpeg' ? (quality || 90) / 100
+      : format === 'webp' ? 0.95 : undefined;
+
+    return new Promise(function (resolve, reject) {
+      try {
+        if (format === 'png' && q === undefined) {
+          // PNG 走无参调用，避免某些浏览器 q 参数造成意外
+        }
+        canvas.toBlob(function (blob) {
+          if (blob) return resolve(blob);
+          // 回退
+          try {
+            var dataUrl = canvas.toDataURL(mime, q);
+            var parts = dataUrl.split(',');
+            var bin = atob(parts[1]);
+            var arr = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            resolve(new Blob([arr], { type: mime }));
+          } catch (e) {
+            reject(new Error('导出失败：画布过大或内存不足'));
+          }
+        }, mime, q);
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  /**
+   * 按模板生成文件名
+   * 变量：{name} {W} {H} {n} {i}
+   */
+  function buildName(tpl, ctx) {
+    var base = PX.fmt.safeName(ctx.name);
+    var s = (tpl || '{name}_{W}x{H}').replace(/\{(name|W|H|n|i)\}/g, function (_, k) {
+      if (k === 'name') return base;
+      if (k === 'i') return String(ctx.index === undefined ? '' : ctx.index);
+      return String(ctx[k] === undefined ? '' : ctx[k]);
+    });
+    // 再次清洗（模板里可能带非法字符）
+    s = s.replace(/[\\\/:*?"<>|]/g, '_').replace(/[. ]+$/, '');
+    if (!s) s = base;
+    var ext = ctx.format === 'jpeg' ? 'jpg' : (ctx.format || 'png');
+    return s + '.' + ext;
+  }
+
+  /** 单张导出 */
+  function exportItem(grid, params, name, index) {
+    var up = PX.upscale(grid, params.scale, {
+      gridLines: false
+    });
+
+    var canvas = up.canvas;
+
+    // JPEG 不支持透明：先合成到白底，避免透明区变黑
+    if (params.format === 'jpeg') {
+      var flat = document.createElement('canvas');
+      flat.width = canvas.width;
+      flat.height = canvas.height;
+      var fx = flat.getContext('2d');
+      fx.fillStyle = '#ffffff';
+      fx.fillRect(0, 0, flat.width, flat.height);
+      fx.drawImage(canvas, 0, 0);
+      canvas.width = 1; canvas.height = 1;
+      canvas = flat;
+    }
+
+    return canvasToBlob(canvas, params.format, params.jpegQuality).then(function (blob) {
+      canvas.width = 1; canvas.height = 1;
+      var small = up.small;
+      if (small) { small.width = 1; small.height = 1; }
+      return {
+        blob: blob,
+        filename: buildName(params.nameTpl, {
+          name: name, W: grid.width, H: grid.height,
+          n: up.scale, i: index, format: params.format
+        }),
+        width: up.width,
+        height: up.height,
+        scale: up.scale,
+        clamped: up.clamped
+      };
+    });
+  }
+
+  PX.exporter = {
+    canvasToBlob: canvasToBlob,
+    buildName: buildName,
+    exportItem: exportItem,
+    MIME: MIME
+  };
+})(window.PX = window.PX || {});

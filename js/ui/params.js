@@ -1,0 +1,312 @@
+/* ===========================================================
+   ui/params.js — 参数状态、DOM 绑定、预设
+   =========================================================== */
+(function (PX) {
+  'use strict';
+
+  var DEFAULTS = {
+    // 网格
+    sizeMode: 'width',
+    width: 64,
+    height: 64,
+    blockSize: 16,
+    lockRatio: true,
+    sample: 'area',
+    // 色彩
+    brightness: 0,
+    contrast: 0,
+    saturation: 100,
+    hue: 0,
+    gamma: 1,
+    invert: false,
+    // 调色板
+    paletteMode: 'auto',
+    colors: 16,
+    paletteName: 'pico8',
+    presetLimit: 0,
+    distance: 'weighted',
+    // 抖动
+    dither: 'fs',
+    ditherAmount: 60,
+    serpentine: true,
+    // 透明
+    alphaMode: 'binary',
+    alphaThreshold: 128,
+    bgColor: '#ffffff',
+    // 导出
+    scale: 8,
+    format: 'png',
+    jpegQuality: 90,
+    nameTpl: '{name}_{W}x{H}',
+    // 性能
+    concurrency: 2
+  };
+
+  var PRESETS = [
+    {
+      id: 'gb', label: 'Game Boy',
+      p: {
+        sizeMode: 'width', width: 160, blockSize: 16, lockRatio: true, sample: 'area',
+        paletteMode: 'preset', paletteName: 'gameboy4', presetLimit: 0,
+        dither: 'fs', ditherAmount: 55, distance: 'weighted',
+        brightness: 6, contrast: 8, saturation: 100, gamma: 1,
+        scale: 4, format: 'png'
+      }
+    },
+    {
+      id: 'nes', label: 'NES 像素',
+      p: {
+        sizeMode: 'width', width: 128, blockSize: 16, lockRatio: true, sample: 'area',
+        paletteMode: 'preset', paletteName: 'nes55', presetLimit: 24,
+        dither: 'fs', ditherAmount: 40, distance: 'lab',
+        brightness: 0, contrast: 6, saturation: 108, gamma: 1,
+        scale: 6, format: 'png'
+      }
+    },
+    {
+      id: 'pico', label: 'PICO-8',
+      p: {
+        sizeMode: 'width', width: 128, blockSize: 16, lockRatio: true, sample: 'area',
+        paletteMode: 'preset', paletteName: 'pico8', presetLimit: 0,
+        dither: 'bayer4', ditherAmount: 45, distance: 'lab',
+        brightness: 2, contrast: 10, saturation: 112, gamma: 1,
+        scale: 4, format: 'png'
+      }
+    },
+    {
+      id: 'real', label: '16 色写实',
+      p: {
+        sizeMode: 'width', width: 96, blockSize: 16, lockRatio: true, sample: 'area',
+        paletteMode: 'auto', colors: 16, distance: 'lab',
+        dither: 'atkinson', ditherAmount: 65,
+        brightness: 0, contrast: 4, saturation: 100, gamma: 1,
+        scale: 8, format: 'png'
+      }
+    },
+    {
+      id: 'line', label: '1-bit 线稿',
+      p: {
+        sizeMode: 'width', width: 128, blockSize: 16, lockRatio: true, sample: 'area',
+        paletteMode: 'binary', distance: 'weighted',
+        dither: 'bayer4', ditherAmount: 50,
+        brightness: 0, contrast: 25, saturation: 0, gamma: 1,
+        scale: 6, format: 'png'
+      }
+    },
+    {
+      id: 'hires', label: '高清像素',
+      p: {
+        sizeMode: 'width', width: 256, blockSize: 8, lockRatio: true, sample: 'area',
+        paletteMode: 'auto', colors: 32, distance: 'lab',
+        dither: 'fs', ditherAmount: 30,
+        brightness: 0, contrast: 2, saturation: 104, gamma: 1,
+        scale: 3, format: 'png'
+      }
+    }
+  ];
+
+  var state = Object.assign({}, DEFAULTS);
+  var onChangeCb = null;
+
+  function get() { return state; }
+
+  function set(patch, silent) {
+    var changed = false;
+    for (var k in patch) {
+      if (Object.prototype.hasOwnProperty.call(patch, k) && state[k] !== patch[k]) {
+        state[k] = patch[k];
+        changed = true;
+      }
+    }
+    if (changed && !silent) emit();
+    return changed;
+  }
+
+  function reset() {
+    state = Object.assign({}, DEFAULTS);
+    syncAll();
+    emit();
+  }
+
+  function emit() {
+    if (onChangeCb) onChangeCb(state);
+  }
+
+  function onChange(cb) { onChangeCb = cb; }
+
+  /* ---- DOM 同步 ---------------- */
+  var root = null;
+
+  var FLOAT_KEYS = {
+    gamma: 1, ditherAmount: 1, alphaThreshold: 1, jpegQuality: 1,
+    width: 1, height: 1, blockSize: 1, colors: 1, presetLimit: 1,
+    scale: 1, concurrency: 1, brightness: 1, contrast: 1,
+    saturation: 1, hue: 1
+  };
+
+  function init(el) {
+    root = el;
+
+    Array.prototype.forEach.call(root.querySelectorAll('[data-p]'), function (el2) {
+      var key = el2.getAttribute('data-p');
+      var type = el2.type;
+
+      applyToControl(el2, key);
+
+      var handler = function () {
+        var v;
+        if (type === 'checkbox') v = el2.checked;
+        else if (type === 'color') v = el2.value;
+        else if (FLOAT_KEYS[key]) v = parseFloat(el2.value);
+        else v = el2.value;
+
+        if (FLOAT_KEYS[key] && !isFinite(v)) return;
+
+        var patch = {};
+        patch[key] = v;
+        set(patch);
+        refreshDerived();
+        refreshVisibility();
+      };
+
+      // range / text 用 input 实时响应；select / checkbox / color 用 change
+      var evt = (type === 'range' || type === 'text' || el2.tagName === 'INPUT' && !type)
+        ? 'input' : 'change';
+      el2.addEventListener(evt, handler);
+      if (type === 'range') el2.addEventListener('change', handler);
+    });
+
+    refreshDerived();
+    refreshVisibility();
+  }
+
+  function applyToControl(el2, key) {
+    var type = el2.type;
+    if (type === 'checkbox') {
+      el2.checked = !!state[key];
+    } else if (key === 'height' && state.lockRatio && state.sizeMode !== 'fixed') {
+      el2.value = state.height;
+    } else {
+      el2.value = state[key];
+    }
+  }
+
+  function syncAll() {
+    if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-p]'), function (el2) {
+      applyToControl(el2, el2.getAttribute('data-p'));
+    });
+    refreshDerived();
+    refreshVisibility();
+  }
+
+  /* ---- 数值回显 + 高度自动 ---- */
+  function refreshDerived() {
+    if (!root) return;
+    var out = root.querySelectorAll('[data-out]');
+    Array.prototype.forEach.call(out, function (b) {
+      var key = b.getAttribute('data-out');
+      var v = state[key];
+      if (key === 'gamma') b.textContent = Number(v).toFixed(2);
+      else if (key === 'height') {
+        b.textContent = (state.sizeMode === 'width' && state.lockRatio) ? '自动' : v;
+      } else if (key === 'presetLimit') {
+        b.textContent = (!v || v === 0) ? '全部' : v;
+      } else b.textContent = v;
+    });
+
+    // 高度滑杆禁用状态：仅当高度需要自动推导时禁用
+    var hEl = root.querySelector('[data-p="height"]');
+    if (hEl) {
+      var auto = (state.sizeMode === 'width' && state.lockRatio);
+      hEl.disabled = auto;
+    }
+
+    // 调色板色块
+    renderSwatches();
+  }
+
+  /* ---- 依赖可见性 ---- */
+  // data-when="token1,token2"：任一 token 成立即显示
+  var WHEN_TOKENS = {
+    width:  function (s) { return s.sizeMode === 'width' || s.sizeMode === 'fixed'; },
+    height: function (s) { return s.sizeMode === 'width' || s.sizeMode === 'fixed'; },
+    block:  function (s) { return s.sizeMode === 'block'; },
+    auto:   function (s) { return s.paletteMode === 'auto'; },
+    preset: function (s) { return s.paletteMode === 'preset'; },
+    gray:   function (s) { return s.paletteMode === 'gray'; },
+    binary: function (s) { return s.alphaMode === 'binary'; },
+    flatten:function (s) { return s.alphaMode === 'flatten'; },
+    jpeg:   function (s) { return s.format === 'jpeg'; }
+  };
+
+  function refreshVisibility() {
+    if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-when]'), function (el2) {
+      var tokens = el2.getAttribute('data-when').split(',');
+      var show = tokens.some(function (t) {
+        var fn = WHEN_TOKENS[t.trim()];
+        return fn ? fn(state) : false;
+      });
+      el2.style.display = show ? '' : 'none';
+    });
+  }
+
+  function renderSwatches() {
+    var box = document.getElementById('swatch-box');
+    if (!box) return;
+    var def = PX.palettes[state.paletteName];
+    if (!def) { box.innerHTML = ''; return; }
+    var limit = state.presetLimit || 0;
+    var list = limit > 0 ? def.colors.slice(0, limit) : def.colors;
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      html += '<i style="background:' + list[i] + '" title="' + list[i] + '"></i>';
+    }
+    box.innerHTML = html;
+  }
+
+  /* ---------------- 预设 ---------------- */
+  function applyPreset(id) {
+    var found = null;
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) found = PRESETS[i];
+    if (!found) return;
+    var merged = Object.assign({}, DEFAULTS, found.p);
+    state = merged;
+    syncAll();
+    emit();
+  }
+
+  function toJSON() {
+    return JSON.stringify({ app: 'pixelizer', version: 1, params: state }, null, 2);
+  }
+
+  function fromJSON(text) {
+    var obj = JSON.parse(text);
+    var p = obj && obj.params ? obj.params : obj;
+    if (!p || typeof p !== 'object') throw new Error('不是有效的参数文件');
+    var merged = Object.assign({}, DEFAULTS);
+    for (var k in merged) {
+      if (Object.prototype.hasOwnProperty.call(p, k)) merged[k] = p[k];
+    }
+    state = merged;
+    syncAll();
+    emit();
+  }
+
+  PX.params = {
+    DEFAULTS: DEFAULTS,
+    PRESETS: PRESETS,
+    get: get,
+    set: set,
+    reset: reset,
+    init: init,
+    syncAll: syncAll,
+    onChange: onChange,
+    applyPreset: applyPreset,
+    toJSON: toJSON,
+    fromJSON: fromJSON,
+    refreshDerived: refreshDerived,
+    renderSwatches: renderSwatches
+  };
+})(window.PX = window.PX || {});
