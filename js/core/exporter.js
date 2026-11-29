@@ -51,13 +51,28 @@
     var base = PX.fmt.safeName(ctx.name);
     var s = (tpl || '{name}_{W}x{H}').replace(/\{(name|W|H|n|i)\}/g, function (_, k) {
       if (k === 'name') return base;
-      if (k === 'i') return String(ctx.index === undefined ? '' : ctx.index);
+      // 序号既可能来自 ctx.i，也可能来自 ctx.index
+      if (k === 'i') {
+        var n = ctx.i !== undefined ? ctx.i : ctx.index;
+        return n === undefined ? '' : String(n);
+      }
       return String(ctx[k] === undefined ? '' : ctx[k]);
     });
     // 再次清洗（模板里可能带非法字符）
     s = s.replace(/[\\\/:*?"<>|]/g, '_').replace(/[. ]+$/, '');
     if (!s) s = base;
+
     var ext = ctx.format === 'jpeg' ? 'jpg' : (ctx.format || 'png');
+
+    // 用户可能已经手写了扩展名（如模板填 "{name}.png"）：
+    // 剥掉它，避免出现 a.png.png
+    var KNOWN_EXT = /\.(png|jpe?g|webp|gif|bmp|avif)$/i;
+    var m = s.match(KNOWN_EXT);
+    if (m) {
+      s = s.slice(0, m.index);
+      if (!s) s = base;
+    }
+
     return s + '.' + ext;
   }
 

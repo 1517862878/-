@@ -107,7 +107,7 @@ B 级的输入永远是**网格**而非原图，因此量化成本与源图分�
 ├─ docs/
 │  └─ pixelizer-design.md  设计与实现方案
 ├─ dist/                 构建产物（单文件发行版）
-└─ test/                 自测套件（179 项断言）
+└─ test/                 自测套件（210 项断言）
 ```
 
 ## 构建
@@ -130,14 +130,17 @@ node test/logic.test.js          # CRC32 / 颜色空间 / 调色板 / 抖动 / Z
 node test/canvas.test.js         # 重采样 / 黑边回归 / 最近邻 / 画布上限        27 项
 node test/dom.contract.test.js   # DOM 契约 / 脚本顺序 / 参数配对               40 项
 node test/ui.integration.test.js # 完整启动链路 + 导入 + 导出                  46 项
+node test/edge.test.js           # 边界场景 / 文件名模板 / ZIP 上限             31 项
 node test/dist.test.js           # 单文件发行版完整性 + 真实执行                31 项
 ```
 
-合计 **179 项**，当前全部通过。
+合计 **210 项**，当前全部通过。
 
 `test/canvas.test.js` 里的「黑边回归」测试带了一个**朴素平均对照组**——先证明错误实现确实会产生暗像素，再验证本实现没有，这样才有说服力。
 
 `test/dist.test.js` 会真实执行构建产物里的每一段内联脚本，确认单文件版不是「能生成但跑不起来」。
+
+`test/edge.test.js` 覆盖容易被忽略的边界：极端宽高比、调色板数量边界、抖动强度 0/100%、全透明与全不透明、ZIP 条目上限、文件名模板的全部变量与非法字符。
 
 ## 已知限制
 
