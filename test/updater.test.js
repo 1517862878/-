@@ -244,7 +244,12 @@ ok('公告按钮存在', !!doc.getElementById('btn-announce'));
 
 /* ---------------- H. 增量包完整性 ---------------- */
 console.log('\n[H] 增量更新包');
-const appZipPath = path.join(ROOT, 'dist', 'pixelizer-app-v1.0.0.zip');
+/* 从 dist 里自动找当前版本的增量包，避免硬编码版本号 */
+const distDir = path.join(ROOT, 'dist');
+const appZipName = fs.existsSync(distDir)
+  ? fs.readdirSync(distDir).filter(f => /^pixelizer-app-v[\d.]+\.zip$/.test(f))[0]
+  : null;
+const appZipPath = appZipName ? path.join(distDir, appZipName) : '';
 if (fs.existsSync(appZipPath)) {
   const size = fs.statSync(appZipPath).size;
   ok('增量包存在', true);

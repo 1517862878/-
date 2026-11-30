@@ -41,7 +41,7 @@
     overlay.innerHTML =
       '<div class="announce-card" role="document">' +
       '  <div class="announce-head">' +
-      '    <span class="announce-badge" id="an-badge">v1.00</span>' +
+      '    <span class="announce-badge" id="an-badge"></span>' +
       '    <h3 id="an-title">更新公告</h3>' +
       '    <button class="announce-x" id="an-close" title="关闭">×</button>' +
       '  </div>' +

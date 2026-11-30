@@ -25,6 +25,21 @@ const OUT = path.join(ROOT, 'dist');
 const STAGE = path.join(__dirname, 'stage');
 
 const VERSION = require(path.join(ROOT, 'package.json')).version;
+
+/* 版本号归一：package.json 是 1.1.0，但本项目的显示版本是 1.01。
+   统一取 data/releases.js 里的 APP_VERSION，避免产物名与界面显示不一致。 */
+function resolveVersion() {
+  try {
+    const src = fs.readFileSync(path.join(ROOT, 'data', 'releases.js'), 'utf8');
+    const m = src.match(/PX\.APP_VERSION\s*=\s*'([^']+)'/);
+    if (m) return m[1];
+  } catch (e) { /* 回退到 package.json */ }
+  /* 1.1.0 → 1.01 */
+  const p = String(VERSION).split('.');
+  return p[0] + '.' + String(parseInt(p[1] || '0', 10)).padStart(2, '0');
+}
+
+const DISPLAY_VERSION = resolveVersion();
 const APP_NAME = '像素工坊';
 const EXE_NAME = APP_NAME + '.exe';
 
@@ -302,7 +317,7 @@ function main() {
 
   /* 打包 ZIP */
   if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
-  const outZip = path.join(OUT, `pixelizer-v${VERSION}-win-x64.zip`);
+  const outZip = path.join(OUT, `pixelizer-v${DISPLAY_VERSION}-win-x64.zip`);
   log('打包中（可能需 1-2 分钟）…');
   const t0 = Date.now();
   const count = buildZip(STAGE, outZip);
@@ -320,7 +335,7 @@ function main() {
     fs.mkdirSync(path.join(appStage, 'resources', 'app'), { recursive: true });
     copyDir(appSrc, path.join(appStage, 'resources', 'app'));
 
-    const appZip = path.join(OUT, `pixelizer-app-v${VERSION}.zip`);
+    const appZip = path.join(OUT, `pixelizer-app-v${DISPLAY_VERSION}.zip`);
     const appCount = buildZip(appStage, appZip);
     const appSize = fs.statSync(appZip).size;
     log('✓ ' + path.basename(appZip) + '  ' + appCount + ' 个文件  ' +

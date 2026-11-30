@@ -238,11 +238,13 @@ def render_release_body(rel):
     if rel['update']:
         lines.append(rel['update'].strip() + '\n')
     else:
-        lines.append('**解压新的发行包覆盖旧文件即可**，参数预设不受影响。\n')
+        lines.append('**桌面版可以直接在软件内更新**：顶栏点版本号 →「检查更新」'
+                     '→「立即更新」，只下载约 220 KB 应用代码，'
+                     '自动校验替换并重启，参数预设不受影响。\n')
         lines.append('| 情形 | 做法 |')
         lines.append('| --- | --- |')
+        lines.append('| 用桌面版 | 软件内一键更新（推荐），或手动解压新 zip |')
         lines.append('| 用网页版 | 用新的 `pixelizer-*.html` 替换旧文件 |')
-        lines.append('| 用桌面版 | 解压新 zip，覆盖原文件夹内的 `resources\\app` |')
         lines.append('| 全新安装 | 直接解压新包，双击 `像素工坊.exe` |')
         lines.append('')
     lines.append('---\n')

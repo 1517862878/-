@@ -16,7 +16,7 @@
   'use strict';
 
   /* 当前版本 —— 应用内显示与更新判断都以此为准 */
-  PX.APP_VERSION = '1.00';
+  PX.APP_VERSION = '1.01';
 
   /* 变更条目类型 → 显示文案与配色 */
   PX.ITEM_TYPES = {
@@ -27,6 +27,18 @@
   };
 
   PX.RELEASES = [
+    {
+      version: '1.01',
+      date: '2026-11-30',
+      title: '应用内一键更新',
+      items: [
+        { type: 'new', text: '应用内一键更新：顶栏点版本号 →「检查更新」→「立即更新」，只下载约 <b>220 KB</b> 应用代码，自动校验替换并重启' },
+        { type: 'new', text: '更新前自动备份，失败可回滚；SHA256 校验防止装坏包' },
+        { type: 'new', text: '版本号强制校验：发版工具拒绝重复或倒退的版本号，构建测试守住版本一致性' },
+        { type: 'improve', text: '下载量从 128 MB 降到 220 KB，更新只需几秒' },
+        { type: 'fix', text: '修复增量包遗漏 preload.js 与 updater.js 的问题（会导致更新后打不开）' }
+      ]
+    },
     {
       version: '1.00',
       date: '2026-11-30',
