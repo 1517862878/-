@@ -24,7 +24,11 @@
    * 把网格数据放大到 canvas
    * @param {{width,height,data}} grid
    * @param {number} n 放大倍数
-   * @param {object} opt { gridLines:boolean, gridColor:string, gridAlpha:number }
+   * @param {object} opt {
+   *   gridLines, gridColor, gridAlpha,
+   *   outW, outH,      // 可选：直接指定输出像素尺寸（优先于倍数）
+   *   smoothing        // 可选：输出尺寸不是整数倍时是否平滑
+   * }
    */
   function upscale(grid, n, opt) {
     opt = opt || {};
@@ -39,37 +43,75 @@
     imgData.data.set(grid.data);
     sctx.putImageData(imgData, 0, 0);
 
-    // 2. 最近邻放大
-    var c = clampScale(W, H, n);
-    var scale = c.scale;
-    var outW = W * scale, outH = H * scale;
+    // 2. 计算输出尺寸
+    var outW, outH, scale, clamped = false;
+
+    if (opt.outW && opt.outH) {
+      /* 直接指定尺寸：优先，但受画布上限约束 */
+      var lim = clampScale(W, H, 1);
+      outW = Math.max(1, Math.round(opt.outW));
+      outH = Math.max(1, Math.round(opt.outH));
+      var over = (outW > MAX_SIDE || outH > MAX_SIDE ||
+        outW * outH > MAX_PIXELS);
+      if (over) {
+        var k = Math.min(MAX_SIDE / outW, MAX_SIDE / outH,
+          Math.sqrt(MAX_PIXELS / (outW * outH)));
+        outW = Math.max(W, Math.round(outW * k));
+        outH = Math.max(H, Math.round(outH * k));
+        clamped = true;
+      }
+      scale = outW / W;
+    } else {
+      var c = clampScale(W, H, n);
+      scale = c.scale;
+      clamped = c.clamped;
+      outW = W * scale;
+      outH = H * scale;
+    }
 
     var big = document.createElement('canvas');
     big.width = outW;
     big.height = outH;
     var bctx = big.getContext('2d');
-    bctx.imageSmoothingEnabled = false;
+
+    /* 整数倍必须用最近邻（像素画不糊）；非整数倍允许平滑避免锯齿 */
+    var isIntegerScale = Math.abs(outW / W - Math.round(outW / W)) < 1e-6 &&
+      Math.abs(outH / H - Math.round(outH / H)) < 1e-6;
+    var smooth = opt.smoothing !== undefined
+      ? (opt.smoothing && !isIntegerScale)
+      : !isIntegerScale;
+
+    bctx.imageSmoothingEnabled = smooth;
+    if (smooth) bctx.imageSmoothingQuality = 'high';
     bctx.drawImage(small, 0, 0, W, H, 0, 0, outW, outH);
 
-    // 3. 网格线（画在每格右/下边界）
-    if (opt.gridLines && scale >= 3) {
+    // 3. 网格线（画在每格右/下边界，仅在单格足够大时）
+    var cellW = outW / W;
+    if (opt.gridLines && cellW >= 3) {
       bctx.globalAlpha = opt.gridAlpha === undefined ? 0.3 : opt.gridAlpha;
       bctx.strokeStyle = opt.gridColor || '#808080';
       bctx.lineWidth = 1;
       bctx.beginPath();
-      for (var x = scale; x < outW; x += scale) {
-        bctx.moveTo(x + 0.5, 0);
-        bctx.lineTo(x + 0.5, outH);
+      for (var x = 1; x < W; x++) {
+        var px = Math.round(x * cellW) + 0.5;
+        bctx.moveTo(px, 0);
+        bctx.lineTo(px, outH);
       }
-      for (var y = scale; y < outH; y += scale) {
-        bctx.moveTo(0, y + 0.5);
-        bctx.lineTo(outW, y + 0.5);
+      var cellH = outH / H;
+      for (var y = 1; y < H; y++) {
+        var py = Math.round(y * cellH) + 0.5;
+        bctx.moveTo(0, py);
+        bctx.lineTo(outW, py);
       }
       bctx.stroke();
       bctx.globalAlpha = 1;
     }
 
-    return { canvas: big, scale: scale, clamped: c.clamped, width: outW, height: outH, small: small };
+    return {
+      canvas: big, scale: scale, clamped: clamped,
+      width: outW, height: outH, small: small,
+      smoothing: smooth, integerScale: isIntegerScale
+    };
   }
 
   /**

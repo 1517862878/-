@@ -13,6 +13,14 @@
     lockRatio: true,
     maxGrid: 1024,
     sample: 'area',
+    // 源图变换
+    crop: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    rotate: 0,
+    flipH: false,
+    flipV: false,
+    bgRemove: false,
+    bgTolerance: 24,
+    bgKey: null,
     // 色彩
     brightness: 0,
     contrast: 0,
@@ -25,6 +33,7 @@
     colors: 16,
     paletteName: 'pico8',
     presetLimit: 0,
+    customPalette: null,
     distance: 'weighted',
     // 抖动
     dither: 'fs',
@@ -36,12 +45,28 @@
     bgColor: '#ffffff',
     // 导出
     scale: 8,
+    outSizeMode: 'scale',
+    outWidth: 0,
+    outHeight: 0,
     format: 'png',
     jpegQuality: 90,
     nameTpl: '{name}_{W}x{H}',
     // 性能
-    concurrency: 2
+    concurrency: 2,
+    // 编辑器
+    brushSize: 1,
+    brushColor: '#000000',
+    editTool: 'none'
   };
+
+  /* 这些键是复合值或由专用控件管理，不需要 data-p 滑杆 */
+  var NO_CONTROL_KEYS = [
+    'crop',         // 由裁剪对话框管理
+    'customPalette', // 由调色板导入/提取管理
+    'bgKey',        // 自动检测，无控件
+    'rotate',       // 由旋转按钮管理
+    'editTool'      // 由工具按钮管理
+  ];
 
   var PRESETS = [
     {
@@ -250,6 +275,9 @@
       var v = state[key];
       if (v !== undefined && String(el.value) !== String(v)) el.value = v;
     });
+    /* 画笔颜色 hex 回显 */
+    var hexEl = document.getElementById('brush-color-hex');
+    if (hexEl && state.brushColor) hexEl.textContent = String(state.brushColor).toUpperCase();
   }
 
   /** 快速分辨率按钮 */
@@ -342,10 +370,13 @@
     block:  function (s) { return s.sizeMode === 'block'; },
     auto:   function (s) { return s.paletteMode === 'auto'; },
     preset: function (s) { return s.paletteMode === 'preset'; },
+    custom: function (s) { return s.paletteMode === 'custom'; },
     gray:   function (s) { return s.paletteMode === 'gray'; },
     binary: function (s) { return s.alphaMode === 'binary'; },
     flatten:function (s) { return s.alphaMode === 'flatten'; },
-    jpeg:   function (s) { return s.format === 'jpeg'; }
+    jpeg:   function (s) { return s.format === 'jpeg'; },
+    scale:  function (s) { return s.outSizeMode !== 'custom'; },
+    bgremove: function (s) { return !!s.bgRemove; }
   };
   function refreshVisibility() {
     if (!root) return;

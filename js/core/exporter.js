@@ -78,10 +78,27 @@
 
   /** 单张导出 */
   function exportItem(grid, params, name, index) {
-    var up = PX.upscale(grid, params.scale, {
-      gridLines: false
-    });
+    var upOpt = { gridLines: false };
 
+    /* 输出尺寸模式：倍数 / 指定像素尺寸 */
+    if (params.outSizeMode === 'custom') {
+      /* outWidth / outHeight 填 0 表示按另一边等比推算 */
+      var ow = params.outWidth > 0 ? params.outWidth : 0;
+      var oh = params.outHeight > 0 ? params.outHeight : 0;
+
+      if (ow > 0 && oh > 0) {
+        upOpt.outW = Math.round(ow);
+        upOpt.outH = Math.round(oh);
+      } else if (ow > 0) {
+        upOpt.outW = Math.round(ow);
+        upOpt.outH = Math.max(1, Math.round(grid.height * (ow / grid.width)));
+      } else if (oh > 0) {
+        upOpt.outH = Math.round(oh);
+        upOpt.outW = Math.max(1, Math.round(grid.width * (oh / grid.height)));
+      }
+    }
+
+    var up = PX.upscale(grid, params.scale, upOpt);
     var canvas = up.canvas;
 
     // JPEG 不支持透明：先合成到白底，避免透明区变黑

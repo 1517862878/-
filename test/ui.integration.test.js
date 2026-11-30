@@ -90,7 +90,7 @@ ok('脚本装载无异常', true);
 
 /* ---------- 启动后 DOM 状态 ---------- */
 console.log('\n[2] 启动后 DOM 状态');
-ok('参数控件已绑定 (data-p)', doc.querySelectorAll('[data-p]').length === 29,
+ok('参数控件已绑定 (data-p)', doc.querySelectorAll('[data-p]').length === 38,
   doc.querySelectorAll('[data-p]').length);
 ok('预设按钮已渲染', doc.querySelectorAll('[data-preset]').length === 6,
   doc.querySelectorAll('[data-preset]').length);

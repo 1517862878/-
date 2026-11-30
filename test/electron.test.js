@@ -28,6 +28,7 @@ function ok(name, cond, extra) {
 }
 
 /* ---------- 定位发行包 ---------- */
+/* 按版本号降序取最新的包，而不是依赖 readdir 顺序 */
 const zips = fs.existsSync(DIST)
   ? fs.readdirSync(DIST).filter(f => /^pixelizer-v.*-win-x64\.zip$/.test(f))
   : [];
@@ -36,6 +37,15 @@ if (!zips.length) {
   console.log('    请先运行：node build/download-electron.js && node build/package-win.js');
   process.exit(1);
 }
+zips.sort((a, b) => {
+  const va = a.replace(/^pixelizer-v|\.zip$|.zip$/g, '').replace('-win-x64', '').split('.').map(Number);
+  const vb = b.replace(/^pixelizer-v|\.zip$|.zip$/g, '').replace('-win-x64', '').split('.').map(Number);
+  for (let i = 0; i < Math.max(va.length, vb.length); i++) {
+    const x = va[i] || 0, y = vb[i] || 0;
+    if (x !== y) return y - x;   // 降序：最新的在前
+  }
+  return 0;
+});
 const zipPath = path.join(DIST, zips[0]);
 
 console.log('\n[1] 发行包: ' + zips[0]);
@@ -152,18 +162,21 @@ function entryCrc(name) {
 }
 function localCrc(p) {
   const data = fs.readFileSync(p);
+  /* 必须用 Uint32Array：Int32Array 存负数会符号扩展，导致 CRC 算错 */
   const T = (() => {
-    const t = new Int32Array(256);
+    const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
       let c = n;
       for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-      t[n] = c;
+      t[n] = c >>> 0;
     }
     return t;
   })();
-  let c = -1;
-  for (let i = 0; i < data.length; i++) c = (c >>> 8) ^ T[(c ^ data[i]) & 0xFF];
-  return (c ^ -1) >>> 0;
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < data.length; i++) {
+    c = ((c >>> 8) ^ T[(c ^ data[i]) & 0xFF]) >>> 0;
+  }
+  return (c ^ 0xFFFFFFFF) >>> 0;
 }
 
 const CHECK_FILES = [
@@ -218,18 +231,21 @@ function extractVerified(name) {
 }
 
 function crc32buf(data) {
+  /* 与 localCrc 一致：Uint32Array 避免符号扩展 */
   const T = (() => {
-    const t = new Int32Array(256);
+    const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
       let c = n;
       for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-      t[n] = c;
+      t[n] = c >>> 0;
     }
     return t;
   })();
-  let c = -1;
-  for (let i = 0; i < data.length; i++) c = (c >>> 8) ^ T[(c ^ data[i]) & 0xFF];
-  return (c ^ -1) >>> 0;
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < data.length; i++) {
+    c = ((c >>> 8) ^ T[(c ^ data[i]) & 0xFF]) >>> 0;
+  }
+  return (c ^ 0xFFFFFFFF) >>> 0;
 }
 
 /* 全量解压校验：每个文件都能解出且 CRC 正确 */
@@ -243,9 +259,17 @@ for (const e of fileEntries) {
 ok('全部 ' + fileEntries.length + ' 个文件可解压且 CRC 正确',
   verifyFail.length === 0 && verified === fileEntries.length,
   verifyFail.slice(0, 3).join(' | '));
-ok('文件条目数合理（73 条目 = 60 文件 + 13 目录）',
-  fileEntries.length === 60 && zip.entries.length === 73,
+ok('文件条目数合理（77 条目 = 64 文件 + 13 目录）',
+  fileEntries.length === 64 && zip.entries.length === 77,
   fileEntries.length + ' 文件 / ' + zip.entries.length + ' 条目');
+ok('包含 v2.00 的编辑器模块',
+  names.has('resources/app/js/core/editor.js'));
+ok('包含 v2.00 的变换模块',
+  names.has('resources/app/js/core/transform.js'));
+ok('包含 v2.00 的编辑器界面',
+  names.has('resources/app/js/ui/editor-ui.js'));
+ok('包含 v2.00 的变换界面',
+  names.has('resources/app/js/ui/transform-ui.js'));
 ok('包含新增的公告数据文件',
   names.has('resources/app/data/releases.js'));
 ok('包含新增的公告模块',

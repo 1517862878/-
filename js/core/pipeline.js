@@ -82,7 +82,7 @@
    * @param {boolean} useCache
    */
   function run(item, params, useCache) {
-    var t0 = (performance && performance.now) ? performance.now() : Date.now();
+    var t0 = now();
     var g = computeGrid(item.srcW, item.srcH, params);
     var W = g.width, H = g.height;
     var key = gridKey(item, W, H, params.sample);
@@ -95,8 +95,18 @@
       W = entry.w; H = entry.h;
     } else {
       var t1 = now();
-      var res = PX.resample(item.bitmap, W, H, params.sample);
+      /* 裁剪/旋转/翻转在源图阶段执行，再进网格 */
+      var source = item.bitmap;
+      if (needsTransform(params)) {
+        source = PX.transform.renderSource(item.bitmap, params);
+      }
+      var res = PX.resample(source, W, H, params.sample);
       gridData = res.data;
+      /* 自动背景移除（在网格上做，更快且边缘更干净） */
+      if (params.bgRemove) {
+        var key2 = params.bgKey || PX.transform.detectBackground(gridData, res.width, res.height);
+        PX.transform.removeBackground(gridData, key2, params.bgTolerance || 24);
+      }
       W = res.width; H = res.height;
       tResample = now() - t1;
       if (useCache !== false) cacheGrid(item.id, key, gridData, W, H);
@@ -110,7 +120,7 @@
 
     PX.applyAdjust(work, params);
 
-    var palette = PX.palette.resolvePalette(work, params, alphaTh);
+    var palette = PX.palette.resolvePalette(work, params, alphaTh, params.customPalette);
 
     var res2 = PX.dither.run(work, W, H, palette, {
       algorithm: params.dither,
@@ -122,15 +132,27 @@
       bgColor: params.bgColor
     });
 
+    /* 叠加手工编辑层（画笔/橡皮） */
+    var outData = res2.data;
+    if (item.editLayer && item.editLayer.width === W && item.editLayer.height === H &&
+      PX.editor && PX.editor.countEdited(item.editLayer) > 0) {
+      outData = PX.editor.composite(outData, item.editLayer);
+    }
+
     var tAll = now() - t0;
     return {
-      data: res2.data,
+      data: outData,
       palette: res2.palette,
       width: W,
       height: H,
-      colorCount: res2.palette ? res2.palette.length : countColors(res2.data),
+      colorCount: res2.palette ? res2.palette.length : countColors(outData),
       timing: { resample: tResample, total: tAll }
     };
+  }
+
+  function needsTransform(p) {
+    return !!(p.crop && !PX.transform.isFullCrop(p.crop)) ||
+      (p.rotate | 0) !== 0 || !!p.flipH || !!p.flipV;
   }
 
   function countColors(data) {

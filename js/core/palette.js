@@ -153,11 +153,22 @@
 
   /**
    * 解析当前参数下的调色板
+   * @param {Uint8ClampedArray} data
+   * @param {object} params
+   * @param {number} alphaThreshold
+   * @param {Array} [customColors] 自定义调色板（[[r,g,b],...]）
    * @returns {Array<[r,g,b]>|null} null = 不量化
    */
-  function resolvePalette(data, params, alphaThreshold) {
+  function resolvePalette(data, params, alphaThreshold, customColors) {
     var mode = params.paletteMode;
     if (mode === 'none') return null;
+
+    if (mode === 'custom') {
+      var c = (customColors && customColors.length) ? customColors : presetColors('pico8', 0);
+      var limit = params.presetLimit || 0;
+      if (limit > 0 && limit < c.length) c = c.slice(0, limit);
+      return c.map(function (x) { return [x[0], x[1], x[2]]; });
+    }
 
     if (mode === 'preset') {
       return presetColors(params.paletteName, params.presetLimit || 0);
@@ -177,6 +188,84 @@
     return dedupe(kmeans(px, cut, 5));
   }
 
+  /* ---------------- 调色板导入 / 导出 ---------------- */
+
+  var HEX_RE = /#?([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g;
+
+  /**
+   * 从文本解析颜色。支持：
+   *   - 每行一个 #RRGGBB / RRGGBB / #RGB
+   *   - JASC-PAL（Paint Shop Pro）格式
+   *   - GIMP .gpl 格式
+   *   - HEX 列表（逗号/空格/换行分隔）
+   */
+  function parsePaletteText(text) {
+    if (!text) return [];
+    var t = String(text);
+
+    /* GIMP .gpl */
+    if (/^GIMP Palette/i.test(t.trim())) {
+      var out = [];
+      t.split(/\r?\n/).forEach(function (line) {
+        if (!line.trim() || /^#/.test(line) || /^(GIMP|Name|Columns)/i.test(line)) return;
+        var m = line.trim().match(/^(\d+)\s+(\d+)\s+(\d+)/);
+        if (m) out.push([+m[1], +m[2], +m[3]]);
+      });
+      return dedupe(out);
+    }
+
+    /* JASC-PAL */
+    if (/^JASC-PAL/i.test(t.trim())) {
+      var lines = t.split(/\r?\n/).filter(function (l) { return l.trim(); });
+      var res = [];
+      for (var i = 3; i < lines.length; i++) {
+        var m2 = lines[i].trim().match(/^(\d+)\s+(\d+)\s+(\d+)/);
+        if (m2) res.push([+m2[1], +m2[2], +m2[3]]);
+      }
+      return dedupe(res);
+    }
+
+    /* 通用：抓所有 hex */
+    var r = [];
+    var mm;
+    HEX_RE.lastIndex = 0;
+    while ((mm = HEX_RE.exec(t))) {
+      r.push(PX.color.hexToRgb(mm[1]));
+    }
+    /* 退回：抓 r,g,b 三元组 */
+    if (!r.length) {
+      var re3 = /(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})/g;
+      var m3;
+      while ((m3 = re3.exec(t))) {
+        var rr = +m3[1], gg = +m3[2], bb = +m3[3];
+        if (rr <= 255 && gg <= 255 && bb <= 255) r.push([rr, gg, bb]);
+      }
+    }
+    return dedupe(r);
+  }
+
+  /** 导出为 .hex 列表 */
+  function paletteToHex(colors) {
+    return colors.map(function (c) {
+      return '#' + ((1 << 24) | (c[0] << 16) | (c[1] << 8) | c[2]).toString(16).slice(1)
+        .toUpperCase();
+    }).join('\n');
+  }
+
+  /** 导出为 GIMP .gpl */
+  function paletteToGPL(colors, name) {
+    var lines = ['GIMP Palette', 'Name: ' + (name || 'Pixelizer'), 'Columns: 8', '#'];
+    colors.forEach(function (c) {
+      lines.push([
+        String(c[0]).padStart(3, ' '),
+        String(c[1]).padStart(3, ' '),
+        String(c[2]).padStart(3, ' '),
+        'Untitled'
+      ].join(' '));
+    });
+    return lines.join('\n');
+  }
+
   PX.palette = {
     resolvePalette: resolvePalette,
     presetColors: presetColors,
@@ -184,6 +273,9 @@
     binaryColors: binaryColors,
     medianCut: medianCut,
     kmeans: kmeans,
-    dedupe: dedupe
+    dedupe: dedupe,
+    parsePaletteText: parsePaletteText,
+    paletteToHex: paletteToHex,
+    paletteToGPL: paletteToGPL
   };
 })(window.PX = window.PX || {});

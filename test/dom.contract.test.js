@@ -121,8 +121,19 @@ ok(`所有 data-p (${dataP.size}) 都在 DEFAULTS 中`, missingDefaults.length =
   missingDefaults.join(', '));
 
 const missingControls = [...defaultKeys].filter(k => !dataP.has(k));
-ok('所有 DEFAULTS 键都有对应控件', missingControls.length === 0,
-  missingControls.join(', '));
+/* 复合值/专用控件管理的键不需要 data-p 滑杆，从 params.js 读取白名单 */
+const ncMatch = paramsSrc.match(/var NO_CONTROL_KEYS = \[([\s\S]*?)\];/);
+ok('找到 NO_CONTROL_KEYS 白名单', !!ncMatch);
+const noControl = new Set();
+if (ncMatch) {
+  [...ncMatch[1].matchAll(/'([^']+)'/g)].forEach(m => noControl.add(m[1]));
+}
+const unexpectedMissing = missingControls.filter(k => !noControl.has(k));
+const wronglyListed = [...noControl].filter(k => !defaultKeys.has(k));
+ok('白名单中的键都真实存在', wronglyListed.length === 0, wronglyListed.join(', '));
+ok(`所有需要控件的 DEFAULTS 键都有对应控件（${missingControls.length} 个复合键除外）`,
+  unexpectedMissing.length === 0, unexpectedMissing.join(', '));
+console.log('       无控件的复合键: ' + [...noControl].join(', '));
 
 const badOut = [...dataOut].filter(k => !defaultKeys.has(k));
 ok(`所有 data-out (${dataOut.size}) 都是合法键`, badOut.length === 0, badOut.join(', '));

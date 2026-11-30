@@ -188,12 +188,25 @@ ok('公告索引存在', fs.existsSync(idxMd));
 if (fs.existsSync(annMd)) {
   const t = fs.readFileSync(annMd, 'utf8');
   ok('ANNOUNCEMENT 含当前版本号', t.includes('v' + latest.version));
-  ok('ANNOUNCEMENT 含全部变更条目',
-    latest.items.every(it => {
-      /* 去掉 HTML 标签后比对前 15 字 */
-      const plain = it.text.replace(/<[^>]+>/g, '');
-      return t.includes(plain.slice(0, 15));
-    }));
+  /* 文档把 <b>x</b> 转成 **x**，两侧都剥掉标记后做包含判断 */
+  function stripMarkup(s) {
+    return String(s)
+      .replace(/<\/?b>/gi, '')
+      .replace(/<\/?strong>/gi, '')
+      .replace(/\*\*/g, '')
+      .replace(/\s+/g, '')
+      .trim();
+  }
+  const docPlain = stripMarkup(t);
+  const missingItems = latest.items.filter(function (it) {
+    var plain = stripMarkup(it.text);
+    /* 取正文中段 16 字，避开首尾可能的标点差异 */
+    var a = Math.min(4, Math.max(0, plain.length - 16));
+    var probe = plain.slice(a, a + 16);
+    return probe.length < 4 || !docPlain.includes(probe);
+  });
+  ok('ANNOUNCEMENT 含全部变更条目', missingItems.length === 0,
+    missingItems.map(function (it) { return stripMarkup(it.text).slice(0, 28); }).join(' | '));
   ok('ANNOUNCEMENT 无残留 HTML 标签', !/<\/?b>/.test(t));
 }
 

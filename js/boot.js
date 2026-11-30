@@ -107,6 +107,9 @@
 
       PX.preview.render(grid, item);
 
+      /* 同步编辑器网格与取色基准 */
+      if (PX.editorUI) PX.editorUI.syncGrid(grid);
+
       var out = document.getElementById('info-out');
       if (out) out.textContent = '网格 ' + grid.width + ' × ' + grid.height +
         ' → 输出 ' + (grid.width * p.scale) + ' × ' + (grid.height * p.scale);
@@ -251,6 +254,16 @@
     });
 
     PX.preview.init();
+
+    /* 编辑器：像素级画笔/橡皮/撤销 */
+    if (PX.editorUI) {
+      PX.editorUI.init({
+        onChange: function (immediate) { scheduleRender(!!immediate); }
+      });
+    }
+
+    /* 裁剪、旋转、调色板导入导出 */
+    if (PX.transformUI) PX.transformUI.init();
 
     PX.dropzone.init(addFiles);
 
