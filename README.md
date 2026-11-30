@@ -4,7 +4,7 @@
 
 > 不需要安装、不需要联网、不上传任何图片。所有计算在你的浏览器里完成。
 
-**当前版本：v1.00** · [下载最新版](https://github.com/1517862878/-/releases/latest) · [更新日志](CHANGELOG.md)
+**当前版本：v1.00** · [下载最新版](https://github.com/1517862878/-/releases/latest) · **[本次更新](ANNOUNCEMENT.md)** · [更新日志](CHANGELOG.md)
 
 ## 快速开始
 

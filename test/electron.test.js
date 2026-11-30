@@ -243,9 +243,13 @@ for (const e of fileEntries) {
 ok('全部 ' + fileEntries.length + ' 个文件可解压且 CRC 正确',
   verifyFail.length === 0 && verified === fileEntries.length,
   verifyFail.slice(0, 3).join(' | '));
-ok('文件条目数合理（68 条目 = 55 文件 + 13 目录）',
-  fileEntries.length === 55 && zip.entries.length === 68,
+ok('文件条目数合理（70 条目 = 57 文件 + 13 目录）',
+  fileEntries.length === 57 && zip.entries.length === 70,
   fileEntries.length + ' 文件 / ' + zip.entries.length + ' 条目');
+ok('包含新增的公告数据文件',
+  names.has('resources/app/data/releases.js'));
+ok('包含新增的公告模块',
+  names.has('resources/app/js/ui/announce.js'));
 
 const pkgBuf = extractVerified('resources/app/package.json');
 ok('能取出并解压 package.json', pkgBuf.ok, pkgBuf.why);

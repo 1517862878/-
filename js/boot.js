@@ -261,6 +261,9 @@
 
     initActions();
 
+    /* 更新公告：顶栏版本号按钮 + 首次运行/升级后自动提示 */
+    if (PX.announce) PX.announce.init();
+
     // 拖放默认行为
     window.addEventListener('dragover', function (e) { e.preventDefault(); });
     window.addEventListener('drop', function (e) { e.preventDefault(); });

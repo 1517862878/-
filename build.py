@@ -32,6 +32,16 @@ def main():
         if i + 1 < len(args):
             version = args[i + 1]
 
+    # 版本号唯一来源：data/releases.js
+    rel_src = read(os.path.join(ROOT, 'data', 'releases.js'))
+    m = re.search(r"PX\.APP_VERSION\s*=\s*'([^']+)'", rel_src)
+    if m:
+        app_version = m.group(1)
+        if app_version != version:
+            print('提示: 使用 data/releases.js 中的版本号 v%s（命令行传入 v%s 已忽略）'
+                  % (app_version, version))
+        version = app_version
+
     html = read(os.path.join(ROOT, 'index.html'))
 
     # ---- 1. 内联 CSS ----

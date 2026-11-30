@@ -1,0 +1,79 @@
+/* ===========================================================
+   data/releases.js — 版本与更新公告（唯一数据源）
+
+   每次发版只需在 RELEASES 最前面加一条记录，
+   应用内的「更新公告」弹窗、docs/announcements/*.md、
+   Release 页面正文都由 build/make-announcement.js 从这里生成。
+
+   字段说明：
+     version  版本号，必须与 package.json 的 version 对应
+     date     发布日期 YYYY-MM-DD
+     title    本次更新的一句话标题
+     items    变更条目，type 取值见 ITEM_TYPES
+     update   给老用户的更新方式说明（可选，缺省自动生成）
+   =========================================================== */
+(function (PX) {
+  'use strict';
+
+  /* 当前版本 —— 应用内显示与更新判断都以此为准 */
+  PX.APP_VERSION = '1.00';
+
+  /* 变更条目类型 → 显示文案与配色 */
+  PX.ITEM_TYPES = {
+    new:     { label: '新增', cls: 't-new' },
+    improve: { label: '优化', cls: 't-improve' },
+    fix:     { label: '修复', cls: 't-fix' },
+    break:   { label: '注意', cls: 't-break' }
+  };
+
+  PX.RELEASES = [
+    {
+      version: '1.00',
+      date: '2026-11-30',
+      title: '像素分辨率自由调节',
+      items: [
+        { type: 'new', text: '快速分辨率按钮：16 / 32 / 48 / 64 / 96 / 128 / 192 / 256 / 384 / 512 / 768 / 1024，点一下直接套用' },
+        { type: 'new', text: '数字输入框：滑杆右侧可精确键入数值，↑↓ 微调（Shift 步进 10），回车确认' },
+        { type: 'new', text: '分辨率上限保护：512 / 1024 / 2048 / 4096 四档可调，超出时等比收敛' },
+        { type: 'improve', text: '像素宽高范围 8~512 提升到 <b>4~2048</b>，每格源像素 64 提升到 128' },
+        { type: 'fix', text: '修复非等比图片在上限收敛时被压扁的问题（原来宽高各自独立截断）' },
+        { type: 'fix', text: '修复数字框修改后滑杆不同步的问题' },
+        { type: 'fix', text: '修复导入图片即崩溃（drawImage 类型错误）' },
+        { type: 'fix', text: '修复批量处理时 ImageBitmap 未释放导致的内存增长' }
+      ]
+    }
+  ];
+
+  /* 取指定版本的记录；不传则取最新 */
+  PX.getRelease = function (version) {
+    var list = PX.RELEASES || [];
+    if (!version) return list[0] || null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].version === version) return list[i];
+    }
+    return null;
+  };
+
+  /* 版本号比较：返回 -1 / 0 / 1 */
+  PX.compareVersion = function (a, b) {
+    var pa = String(a || '0').split('.').map(Number);
+    var pb = String(b || '0').split('.').map(Number);
+    var n = Math.max(pa.length, pb.length);
+    for (var i = 0; i < n; i++) {
+      var x = pa[i] || 0, y = pb[i] || 0;
+      if (x > y) return 1;
+      if (x < y) return -1;
+    }
+    return 0;
+  };
+
+  /* 返回所有比 since 更新的记录（按从新到旧） */
+  PX.getReleasesSince = function (since) {
+    var out = [];
+    var list = PX.RELEASES || [];
+    for (var i = 0; i < list.length; i++) {
+      if (!since || PX.compareVersion(list[i].version, since) > 0) out.push(list[i]);
+    }
+    return out;
+  };
+})(window.PX = window.PX || {});
