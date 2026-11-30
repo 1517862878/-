@@ -1,7 +1,7 @@
 {
   "name": "pixelizer",
   "productName": "像素工坊",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "批量图片转像素图工具 — 零依赖、纯本地、规格自由调节",
   "main": "main.js",
   "author": {

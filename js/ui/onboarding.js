@@ -3,7 +3,7 @@
    - 新手模式（默认）：隐藏裁剪、图层、抖动、滤镜等进阶分组，
      只保留「选风格 → 调尺寸 → 调颜色 → 导出」的最短路径。
    - 专业模式：展开全部参数，老用户不受影响。
-   - 首次运行弹出三步引导；顶栏「帮助」可随时重看。
+   - 首次运行弹出三步引导（顶栏不再提供帮助按钮，仅首启一次）。
    - 选择记忆在 localStorage，不可用时静默降级。
    =========================================================== */
 (function (PX) {
@@ -108,9 +108,7 @@
     var advBtn = document.getElementById('btn-adv-toggle');
     if (advBtn) advBtn.addEventListener('click', function () { toggleAdv(); });
 
-    /* 顶栏帮助 */
-    var helpBtn = document.getElementById('btn-help');
-    if (helpBtn) helpBtn.addEventListener('click', openWelcome);
+    /* 欢迎引导只在首次运行时自动弹出（顶栏「帮助」按钮已移除） */
 
     /* ESC 关闭欢迎弹层 */
     if (typeof document.addEventListener === 'function') {
@@ -131,8 +129,9 @@
     if (wStart) wStart.addEventListener('click', function () {
       lsSet(LS_WELCOME, '1');
       closeWelcome();
-      var add = document.getElementById('btn-add');
-      if (add) add.click();
+      /* 「＋ 添加图片」按钮已移除，改由拖拽区打开文件选择框 */
+      var dz = document.getElementById('dropzone');
+      if (dz) dz.click();
     });
 
     /* 首次运行自动引导（无 localStorage 时不弹，避免打扰） */

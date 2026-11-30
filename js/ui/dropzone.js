@@ -14,10 +14,7 @@
     var input = document.getElementById('file-input');
     var folderInput = document.getElementById('folder-input');
 
-    document.getElementById('btn-add').addEventListener('click', function () {
-      input.value = '';
-      input.click();
-    });
+    /* 顶栏「＋ 添加图片」按钮已按需求移除，选图入口统一由拖拽区承担 */
     document.getElementById('btn-add-folder').addEventListener('click', function () {
       folderInput.value = '';
       folderInput.click();

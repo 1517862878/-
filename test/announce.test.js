@@ -6,7 +6,7 @@
      · 版本比较与「比某版本更新」筛选
      · 弹窗真实渲染（DOM 垫片）
      · 已读记录：再次启动不重复弹同一版本
-     · 有新版本时自动弹 + 顶栏红点
+     · 有新版本时自动弹（顶栏不显示红点）
      · 生成的文档与数据源一致（不脱节）
    =========================================================== */
 'use strict';
@@ -154,22 +154,24 @@ console.log('\n[D] 已读记录');
 Object.keys(store).forEach(k => delete store[k]);
 const KEY = 'pixelizer.announceSeen';
 
-/* 首次：应判定为有新版本 */
+/* 首次：即便有新版本，顶栏也不显示红点（用户要求） */
 PX.announce.updateBadge();
 let btn = doc.getElementById('btn-announce');
-ok('首次运行：顶栏显示红点', btn.className.includes('has-new'), btn.className);
+ok('首次运行：顶栏不显示红点', !btn.className.includes('has-new'), btn.className);
+ok('首次运行：提示文案含新版本号', /v/.test(btn.getAttribute('title') || ''),
+  btn.getAttribute('title'));
 
 /* 写入已读 */
 PX.announce._writeSeen(PX.APP_VERSION);
 ok('已读记录已保存', store[KEY] === PX.APP_VERSION, store[KEY]);
 
 PX.announce.updateBadge();
-ok('已读后红点消失', !btn.className.includes('has-new'), btn.className);
+ok('已读后仍无红点', !btn.className.includes('has-new'), btn.className);
 
-/* 模拟升级：已读为旧版本 */
+/* 模拟升级：已读为旧版本，依然不显示红点 */
 store[KEY] = '0.99';
 PX.announce.updateBadge();
-ok('旧版本已读 → 重新显示红点', btn.className.includes('has-new'), btn.className);
+ok('旧版本已读 → 仍不显示红点', !btn.className.includes('has-new'), btn.className);
 ok('提示文案含新版本号', /v/.test(btn.getAttribute('title') || ''),
   btn.getAttribute('title'));
 

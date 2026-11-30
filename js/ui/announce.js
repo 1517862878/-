@@ -210,14 +210,15 @@
     }, 600);
   }
 
-  /** 顶栏红点：有未读更新时显示 */
+  /** 顶栏按钮：只更新提示文案，不再显示红点（用户要求公告不要出现红点） */
   function updateBadge() {
     var btn = document.getElementById('btn-announce');
     if (!btn) return;
     var latest = PX.getRelease();
     var seen = readSeen();
     var hasNew = latest && (!seen || PX.compareVersion(seen, latest.version) < 0);
-    btn.classList.toggle('has-new', !!hasNew);
+    /* 红点已按需求取消：无论是否有未读更新，都不加 has-new */
+    btn.classList.remove('has-new');
     var tip = hasNew
       ? '有新版本 v' + latest.version + ' 更新公告'
       : '更新公告（当前 v' + PX.APP_VERSION + '）';
