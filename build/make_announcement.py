@@ -83,7 +83,11 @@ def parse_releases():
     for m in re.finditer(r"\{\s*version:\s*'([^']+)'", body):
         vstart = m.start()
         # 找到与该块配对的结尾：下一个 { version: 或数组结束
-        nxt = body.find("{ version:", m.end())
+        # 注意：{ 与 version 之间隔着换行，不能用字面量 "{ version:" 匹配，
+        # 必须用 \s* 的正则去定位下一个版本块，否则 nxt 恒为 -1，
+        # 导致每个版本的 items 累积了后面所有版本的内容。
+        nxt_m = re.search(r"\{\s*version:\s*'", body[m.end():])
+        nxt = m.end() + nxt_m.start() if nxt_m else -1
         end = body.find("\n  ]", m.end())
         if nxt != -1 and (end == -1 or nxt < end):
             chunk = body[vstart:nxt]
