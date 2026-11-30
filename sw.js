@@ -6,7 +6,7 @@
    =========================================================== */
 'use strict';
 
-const CACHE = 'pixelizer-v3.00';
+const CACHE = 'pixelizer-v3.04';
 
 const ASSETS = [
   './',
@@ -45,6 +45,7 @@ const ASSETS = [
   './js/ui/actions.js',
   './js/ui/updater-ui.js',
   './js/ui/announce.js',
+  './js/ui/onboarding.js',
   './js/pwa.js',
   './js/boot.js',
   './manifest.json'

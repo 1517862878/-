@@ -167,7 +167,7 @@
       return 'linear-gradient(90deg,' + sampleColors(colors, 12).join(',') + ')';
     }
     /* 自动提取：品牌色渐变，暗示「按图片配色」 */
-    return 'linear-gradient(90deg,#3ecf8e,#4fa9ff,#a78bfa,#f0b429,#ff6b6b)';
+    return 'linear-gradient(90deg,#3ecf8e,#35a17c,#a78bfa,#f0b429,#ff6b6b)';
   }
 
   function initPresets() {
@@ -375,7 +375,7 @@
     PX.listUI.render();
     PX.toast('就绪 — 导入图片开始'); 
 
-    console.log('%c 像素工坊 Pixelizer ', 'background:#2b7fd4;color:#fff;padding:2px 6px;border-radius:3px', 'ready');
+    console.log('%c 像素工坊 Pixelizer ', 'background:#1f7a5c;color:#fff;padding:2px 6px;border-radius:3px', 'ready');
   }
 
   PX.app = {
