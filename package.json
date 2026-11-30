@@ -1,0 +1,20 @@
+{
+  "name": "pixelizer",
+  "productName": "像素工坊",
+  "version": "1.0.0",
+  "description": "批量图片转像素图工具 — 零依赖、纯本地、规格自由调节",
+  "main": "main.js",
+  "author": {
+    "name": "1517862878",
+    "email": "1517862878@qq.com"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/1517862878/-",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node build/package-win.js"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0"
+  }
+}

@@ -8,18 +8,28 @@
 
 ## 快速开始
 
-### 方式一：单文件版（推荐给普通用户）
+### 方式一：桌面版（推荐，独立窗口）
+
+下载 [`pixelizer-v1.0.0-win-x64.zip`](https://github.com/1517862878/-/releases/latest)，
+解压后双击 **`像素工坊.exe`**。
+
+- 独立窗口、独立图标，不依赖你的浏览器
+- 自带 Chromium，不受浏览器版本与插件影响
+- 内置菜单：打开图片 `Ctrl+O`、保存 `Ctrl+S`、批量导出 `Ctrl+Shift+S`
+- 约 271 MB（含完整运行时），解压即用，无需安装
+
+### 方式二：单文件版（最轻，双击即用）
 
 下载 [`pixelizer-1.00.html`](https://github.com/1517862878/-/releases/latest)，
-**双击打开即可**。就一个文件，可以随便拷到 U 盘或桌面。
+**双击打开即可**。就一个文件 129 KB，可以随便拷到 U 盘或桌面。
 
-### 方式二：源码版（推荐给想改代码的人）
+### 方式三：源码版（推荐给想改代码的人）
 
 ```bash
 git clone https://github.com/1517862878/-.git
 ```
 
-然后双击 `index.html`。功能与单文件版完全一致。
+然后双击 `index.html`，或 `npm start` 用 Electron 启动。
 
 ---
 
@@ -88,10 +98,17 @@ B 级的输入永远是**网格**而非原图，因此量化成本与源图分�
 
 ```
 像素/
-├─ index.html            唯一入口，双击运行
-├─ build.py              构建单文件发行版
+├─ index.html            网页版入口，双击运行
+├─ main.js               Electron 主进程（桌面版）
+├─ package.json          Electron 入口配置
+├─ build.py              构建单文件网页版
+├─ make_icon.py          生成应用图标
 ├─ 启动说明.txt          完整使用说明
 ├─ CHANGELOG.md          更新日志
+├─ build/
+│  ├─ download-electron.js  下载 Electron 发行包（自动选国内镜像）
+│  ├─ package-win.js        打包 Windows 桌面版
+│  └─ icons/icon.ico        应用图标（多尺寸）
 ├─ css/
 │  └─ app.css            暗色主题三栏布局
 ├─ js/
@@ -105,37 +122,50 @@ B 级的输入永远是**网格**而非原图，因此量化成本与源图分�
 ├─ data/
 │  └─ palettes.js        13 套内置调色板色值
 ├─ docs/
-│  └─ pixelizer-design.md  设计与实现方案
-├─ dist/                 构建产物（单文件发行版）
-└─ test/                 自测套件（226 项断言）
+│  ├─ pixelizer-design.md  设计与实现方案
+│  └─ electron.md          Electron 打包说明
+├─ dist/                 构建产物（网页版 / 桌面版）
+└─ test/                 自测套件（267 项断言）
 ```
 
 ## 构建
 
-源码是多文件工程（便于维护），发布时用 `build.py` 内联成单文件：
+### 网页版（单文件）
 
 ```bash
 python build.py --version 1.00
 # 输出 dist/pixelizer-1.00.html
 ```
 
-单文件版与源码版共用同一套源码，功能完全一致。
+### 桌面版（Electron）
+
+```bash
+node build/download-electron.js   # 下载运行时（约 151MB，自动走镜像）
+python make_icon.py               # 生成图标
+node build/package-win.js         # 打包
+# 输出 dist/pixelizer-v1.0.0-win-x64.zip
+```
+
+桌面版内嵌 Electron + Chromium，解压即用。打包脚本已做瘦身：
+只保留中英文语言包（省 46MB）、剔除调试符号与冗余 DLL（省 40MB）。
+详见 [docs/electron.md](docs/electron.md)。
 
 ## 测试
 
 需要 Node.js。在项目根目录运行：
 
 ```bash
-node test/logic.test.js          # CRC32 / 颜色空间 / 调色板 / 抖动 / ZIP      35 项
-node test/canvas.test.js         # 重采样 / 黑边回归 / 最近邻 / 画布上限        27 项
-node test/dom.contract.test.js   # DOM 契约 / 脚本顺序 / 参数配对               40 项
-node test/ui.integration.test.js # 完整启动链路 + 导入 + 导出                  47 项
-node test/edge.test.js           # 边界场景 / 文件名模板 / ZIP 上限             31 项
+node test/logic.test.js           # CRC32 / 颜色空间 / 调色板 / 抖动 / ZIP      35 项
+node test/canvas.test.js          # 重采样 / 黑边回归 / 最近邻 / 画布上限        27 项
+node test/dom.contract.test.js    # DOM 契约 / 脚本顺序 / 参数配对               40 项
+node test/ui.integration.test.js  # 完整启动链路 + 导入 + 导出                  47 项
+node test/edge.test.js            # 边界场景 / 文件名模板 / ZIP 上限             31 项
 node test/contract.bitmap.test.js # 图像源契约（drawImage 类型检查）            16 项
-node test/dist.test.js           # 单文件发行版完整性 + 真实执行                31 项
+node test/dist.test.js            # 单文件网页版完整性 + 真实执行                31 项
+node test/electron.test.js        # 桌面版包内容 / 精简 / 安全性校验             40 项
 ```
 
-合计 **226 项**，当前全部通过。
+合计 **267 项**，当前全部通过。
 
 `test/canvas.test.js` 里的「黑边回归」测试带了一个**朴素平均对照组**——先证明错误实现确实会产生暗像素，再验证本实现没有，这样才有说服力。
 
