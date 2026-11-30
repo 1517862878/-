@@ -343,6 +343,44 @@ body {
 /* ===================== 中间舞台 ===================== */
 .center-head { justify-content: space-between; }
 
+/* ---- 中栏头部工具组：固定控件尺寸，禁止被挤压/竖排 ---- */
+.center-head { gap: 10px; }
+.center-head .head-tools {
+  flex: 0 0 auto;          /* 工具组整体不收缩，保持一行 */
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.center-head h2 { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+
+/* 分段按钮组（结果/分屏/原图）保持一行，按钮等宽不折行 */
+.center-head .seg { flex: 0 0 auto; }
+.center-head .seg > button { white-space: nowrap; }
+
+/* 预览缩放下拉框：覆盖全局 select 的 width:100%，固定合适宽度 */
+.center-head .mini-sel {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 86px;
+  max-width: 96px;
+  height: 24px;
+  padding: 2px 6px;
+  line-height: 1.2;
+}
+
+/* 小复选框：文字禁止换行/竖排，整体不收缩 */
+.center-head .chk.mini {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  gap: 5px;
+  line-height: 1;
+}
+.center-head .chk.mini input[type="checkbox"] { flex: 0 0 auto; }
+
+/* 洋葱皮比例控件：横向排列 */
+#onion-controls { flex: 0 0 auto; white-space: nowrap; }
+#onion-ratio-val { flex: 0 0 auto; min-width: 32px; text-align: right; }
+.center-head .mini-range { width: 60px; }
+
 .seg {
   display: inline-flex;
   border: 1px solid var(--line-2);
