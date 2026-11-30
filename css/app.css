@@ -982,6 +982,62 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: .55; }
   .announce-card { max-height: 92vh; }
 }
 
+/* ---- 更新进度 ---- */
+.upd-ver {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 12px 0 16px;
+  font-variant-numeric: tabular-nums;
+}
+.upd-from {
+  font-size: 15px;
+  color: var(--txt-dim-2);
+  text-decoration: line-through;
+  text-decoration-color: rgba(255,107,107,.6);
+}
+.upd-arrow { color: var(--txt-dim-2); font-size: 14px; }
+.upd-to {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.upd-progress { margin: 4px 0 12px; }
+.upd-bar {
+  height: 6px;
+  background: #262b36;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.upd-bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  transition: width .18s ease-out;
+}
+.upd-status {
+  font-size: 11.5px;
+  color: var(--txt-dim);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.upd-error {
+  background: rgba(255,107,107,.1);
+  border: 1px solid rgba(255,107,107,.35);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: #ffb3b3;
+  white-space: normal;
+}
+
 /* ===================== 滚动条 ===================== */
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-track { background: transparent; }

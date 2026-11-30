@@ -32,6 +32,8 @@ const EXE_NAME = APP_NAME + '.exe';
 const APP_FILES = [
   'index.html',
   'main.js',
+  'preload.js',
+  'updater.js',
   'package.json',
   'css',
   'js',
@@ -307,6 +309,31 @@ function main() {
   log('✓ ' + path.basename(outZip) + '  ' + count + ' 个文件  ' +
     (fs.statSync(outZip).size / 1048576).toFixed(1) + ' MB  ' +
     ((Date.now() - t0) / 1000).toFixed(1) + 's');
+
+  /* ---- 增量更新包：只含 resources/app，供应用内自动更新使用 ---- */
+  log('');
+  log('生成增量更新包（应用内更新用）…');
+  const appStage = path.join(STAGE, '..', 'stage-app');
+  const appSrc = path.join(STAGE, 'resources', 'app');
+  if (fs.existsSync(appSrc)) {
+    if (fs.existsSync(appStage)) fs.rmSync(appStage, { recursive: true, force: true });
+    fs.mkdirSync(path.join(appStage, 'resources', 'app'), { recursive: true });
+    copyDir(appSrc, path.join(appStage, 'resources', 'app'));
+
+    const appZip = path.join(OUT, `pixelizer-app-v${VERSION}.zip`);
+    const appCount = buildZip(appStage, appZip);
+    const appSize = fs.statSync(appZip).size;
+    log('✓ ' + path.basename(appZip) + '  ' + appCount + ' 个文件  ' +
+      (appSize / 1024).toFixed(0) + ' KB');
+    fs.rmSync(appStage, { recursive: true, force: true });
+
+    /* 打印 SHA256，发布时用于校验 */
+    const crypto = require('crypto');
+    const sha = crypto.createHash('sha256')
+      .update(fs.readFileSync(appZip)).digest('hex');
+    log('  SHA256: ' + sha);
+    log('  （GitHub 上传后会自动生成 digest，应用内更新会比对）');
+  }
 }
 
 main();

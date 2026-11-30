@@ -49,6 +49,7 @@
       '  <div class="announce-foot">' +
       '    <label class="chk mini"><input type="checkbox" id="an-dont" /> 不再自动提示此版本</label>' +
       '    <div class="announce-actions">' +
+      '      <button class="btn tiny" id="an-check">检查更新</button>' +
       '      <button class="btn tiny" id="an-later">稍后</button>' +
       '      <button class="btn tiny primary" id="an-ok">知道了</button>' +
       '    </div>' +
@@ -66,6 +67,15 @@
       var dont = overlay.querySelector('#an-dont');
       if (dont && dont.checked) writeSeen(shownVersion);
       close();
+    });
+
+    /* 检查更新：桌面版可自动更新，网页版只提示刷新 */
+    overlay.querySelector('#an-check').addEventListener('click', function () {
+      if (PX.updaterUI) {
+        PX.updaterUI.check(true);
+      } else {
+        PX.toast('刷新页面即可载入新版本');
+      }
     });
 
     document.addEventListener('keydown', function (e) {

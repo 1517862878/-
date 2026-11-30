@@ -1,18 +1,26 @@
 /* ===========================================================
    main.js — Electron 主进程
-   承载像素工坊的桌面外壳。
+   承载像素工坊的桌面外壳，并提供应用内更新能力。
 
    安全策略：
      · contextIsolation 开启、nodeIntegration 关闭 —— 渲染进程拿不到 Node
+     · 通过 preload + contextBridge 只暴露白名单 API
      · 页面通过 file:// 加载，与本工具原本的运行方式一致
-     · 拦截外链，一律用系统浏览器打开，避免应用内被导航走
+     · 拦截外链，一律用系统浏览器打开
      · 单实例锁，重复启动时聚焦已有窗口
+
+   更新机制（见 updater.js）：
+     · 只更新 resources/app，不动 Electron 运行时本身
+     · 下载后校验 SHA256，再原子替换
+     · 替换前自动备份，失败可回滚
    =========================================================== */
 'use strict';
 
 const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
+
+const updater = require('./updater');
 
 /* 单实例：第二次启动时聚焦已有窗口 */
 const gotLock = app.requestSingleInstanceLock();
@@ -33,20 +41,19 @@ function createWindow() {
     minHeight: 640,
     title: '像素工坊 Pixelizer',
     backgroundColor: '#14161c',
-    show: false,                    // 先隐藏，等 ready-to-show 再显示，避免白屏闪烁
+    show: false,
     icon: path.join(__dirname, 'build', 'icons', 'icon.ico'),
     autoHideMenuBar: true,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
       spellcheck: false,
-      // 允许 file:// 页面访问本地同目录资源
       webSecurity: true
     }
   });
 
-  /* 菜单栏：只保留必要项（文件 / 视图 / 帮助） */
   Menu.setApplicationMenu(buildMenu());
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
@@ -56,14 +63,12 @@ function createWindow() {
     if (isDev) mainWindow.webContents.openDevTools({ mode: 'detach' });
   });
 
-  /* 外链一律交给系统浏览器 */
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    /* 只允许停留在应用自身的 file:// 页面 */
     if (!url.startsWith('file://')) {
       event.preventDefault();
       if (/^https?:\/\//i.test(url)) shell.openExternal(url);
@@ -146,6 +151,16 @@ function buildMenu() {
       label: '帮助',
       submenu: [
         {
+          label: '检查更新',
+          click: () => {
+            if (!mainWindow) return;
+            mainWindow.webContents.executeJavaScript(
+              "window.PX && PX.announce && PX.updaterUI && PX.updaterUI.check(true)"
+            );
+          }
+        },
+        { type: 'separator' },
+        {
           label: '使用说明',
           click: () => {
             const p = path.join(__dirname, '启动说明.txt');
@@ -180,9 +195,63 @@ function buildMenu() {
   return Menu.buildFromTemplate(template);
 }
 
+/* ---------------- 更新 IPC ---------------- */
+
+/**
+ * 检查是否有新版本
+ * 渲染进程传入 { current, channel }
+ */
+ipcMain.handle('updater:check', async (e, opts) => {
+  try {
+    return await updater.check(opts || {});
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
+  }
+});
+
+/**
+ * 执行更新：下载 → 校验 → 替换 → 重启
+ */
+ipcMain.handle('updater:apply', async (e, info) => {
+  try {
+    const res = await updater.apply(info, (p) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('updater:progress', p);
+      }
+    });
+    return res;
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
+  }
+});
+
+/** 重启应用 */
+ipcMain.handle('updater:relaunch', () => {
+  app.relaunch();
+  app.exit(0);
+});
+
+/** 打开外部链接（渲染进程用） */
+ipcMain.handle('shell:openExternal', (e, url) => {
+  if (/^https?:\/\//i.test(String(url))) {
+    shell.openExternal(url);
+    return true;
+  }
+  return false;
+});
+
+/** 当前版本等环境信息 */
+ipcMain.handle('app:info', () => ({
+  version: app.getVersion(),
+  electron: process.versions.electron,
+  chrome: process.versions.chrome,
+  platform: process.platform,
+  appPath: app.getAppPath(),
+  isDev: isDev
+}));
+
 /* ---------------- 生命周期 ---------------- */
 
-/* 禁止同一个应用开多个实例 */
 app.on('second-instance', () => {
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore();
@@ -202,7 +271,6 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
-/* 安全：拒绝 webview 新建，拒绝权限请求（本工具不需要摄像头/麦克风等） */
 app.on('web-contents-created', (e, contents) => {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
   contents.session.setPermissionRequestHandler((wc, permission, callback) => {
