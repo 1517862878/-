@@ -140,6 +140,20 @@ def main():
     print('\n当前版本: v%s' % cur)
 
     # ---------- 1. 递增版本号 ----------
+    # 已经在上一轮准备好（版本已递增、条目已填、tag 已打）时，
+    # --push 不应该再递增一次，否则会凭空多出一个空版本。
+    # 判定：最新记录没有占位条目，且本地已存在同名 tag → 视为「续跑」。
+    if '--push' in args and not do_resume:
+        n_items, ver = count_release_items()
+        placeholder = '（在此写本次新增的功能）'
+        already = (placeholder not in read(REL_JS)) and ver \
+            and os.path.isdir(os.path.join(ROOT, '.git')) \
+            and subprocess.run(['git', 'tag', '-l', 'v' + ver],
+                               cwd=ROOT, capture_output=True).stdout.decode().strip()
+        if already:
+            do_resume = True
+            print('\n检测到 v%s 已准备就绪，--push 将直接续跑发布。' % ver)
+
     if do_resume:
         print('\n[1/6] 递增版本号   （--resume：沿用当前版本 v%s）' % cur)
     else:
