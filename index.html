@@ -21,6 +21,7 @@
   </div>
   <div class="topbar-right">
     <button id="btn-announce" class="btn version-btn" title="更新公告"></button>
+    <button id="btn-help" class="btn help-btn" title="新手引导">❓ 帮助</button>
     <button id="btn-add" class="btn primary">＋ 添加图片</button>
     <button id="btn-add-folder" class="btn">＋ 添加文件夹</button>
     <button id="btn-clear" class="btn ghost">清空列表</button>
@@ -35,15 +36,15 @@
   <!-- ============ 左：图片列表 ============ -->
   <aside class="panel panel-left" id="panel-left">
     <div class="panel-head">
-      <h2>图片队列 <span id="queue-count" class="badge">0</span></h2>
+      <h2>① 导入图片 <span id="queue-count" class="badge">0</span></h2>
       <div class="head-tools">
         <button id="btn-sort" class="mini" title="按文件名排序">A↕Z</button>
       </div>
     </div>
     <div id="dropzone" class="dropzone">
       <div class="dz-icon">🖼</div>
-      <p class="dz-main">拖放图片 / 文件夹到此处</p>
-      <p class="dz-sub">支持 PNG · JPG · WebP · GIF · BMP · AVIF<br />也可以点击「添加图片」选择文件</p>
+      <p class="dz-main">把图片拖到这里，开始第 1 步</p>
+      <p class="dz-sub">支持 PNG · JPG · WebP · GIF · BMP · AVIF<br />也可以点击顶部「＋ 添加图片」选择文件</p>
     </div>
     <ul id="list" class="img-list"></ul>
     <div class="panel-foot">
@@ -101,6 +102,11 @@
       <div class="stage-empty" id="stage-empty">
         <div class="se-icon">▚▞</div>
         <p>还没有图片</p>
+        <div class="se-steps">
+          <span class="se-step"><b>1</b>导入图片</span>
+          <span class="se-step"><b>2</b>选个风格</span>
+          <span class="se-step"><b>3</b>保存导出</span>
+        </div>
         <p class="se-sub">导入图片后，这里会实时显示像素化结果</p>
       </div>
     </div>
@@ -118,6 +124,10 @@
     <div class="panel-head">
       <h2>规格参数</h2>
       <div class="head-tools">
+        <div class="seg mode-switch" id="mode-switch" title="切换界面复杂度">
+          <button data-mode="simple" class="on">新手</button>
+          <button data-mode="pro">专业</button>
+        </div>
         <button id="btn-reset" class="mini" title="恢复默认">重置</button>
       </div>
     </div>
@@ -126,10 +136,11 @@
 
       <!-- 预设 -->
       <details class="grp" open>
-        <summary>快速预设</summary>
+        <summary>② 快速风格</summary>
         <div class="grp-body">
+          <p class="grp-desc">选一个喜欢的风格，一键套用。不懂参数也能直接出效果。</p>
           <div class="preset-row" id="preset-row"></div>
-          <div class="row two">
+          <div class="row two pro-only">
             <button id="btn-save-preset" class="btn tiny">导出参数 JSON</button>
             <button id="btn-load-preset" class="btn tiny">导入参数 JSON</button>
           </div>
@@ -139,9 +150,10 @@
 
       <!-- 网格 -->
       <details class="grp" open>
-        <summary>像素网格</summary>
+        <summary>③ 像素尺寸</summary>
         <div class="grp-body">
-          <div class="field">
+          <p class="grp-desc">数字越小，画面越像马赛克；数字越大，细节越清楚。</p>
+          <div class="field pro-only">
             <label>尺寸模式</label>
             <select data-p="sizeMode">
               <option value="width">按目标像素宽</option>
@@ -173,7 +185,7 @@
             </div>
           </div>
 
-          <div class="field" data-when="block">
+          <div class="field pro-only" data-when="block">
             <label>每格源像素 <b data-out="blockSize">16</b></label>
             <div class="slider-num">
               <input type="range" data-p="blockSize" min="1" max="128" step="1" />
@@ -181,9 +193,9 @@
             </div>
           </div>
 
-          <label class="chk"><input type="checkbox" data-p="lockRatio" checked /> 锁定宽高比</label>
+          <label class="chk"><input type="checkbox" data-p="lockRatio" checked /> 锁定宽高比 <span class="tiny-note">改宽度时高度自动</span></label>
 
-          <div class="field" data-when="width,fixed">
+          <div class="field pro-only" data-when="width,fixed">
             <label>上限保护 <span class="tiny-note">超出自动收敛</span></label>
             <select data-p="maxGrid">
               <option value="512">512（最快）</option>
@@ -193,7 +205,7 @@
             </select>
           </div>
 
-          <div class="field">
+          <div class="field pro-only">
             <label>取样核</label>
             <select data-p="sample">
               <option value="area">精确面积平均（推荐）</option>
@@ -205,7 +217,7 @@
       </details>
 
       <!-- 源图处理 -->
-      <details class="grp" id="grp-transform">
+      <details class="grp adv" id="grp-transform">
         <summary>裁剪与变换</summary>
         <div class="grp-body">
           <div class="hint tiny" style="margin-bottom:2px">裁剪在源图上执行，切换图片时按比例保留</div>
@@ -238,7 +250,7 @@
       </details>
 
       <!-- 像素编辑 -->
-      <details class="grp" id="grp-edit" open>
+      <details class="grp adv" id="grp-edit" open>
         <summary>像素编辑</summary>
         <div class="grp-body">
           <div class="hint tiny" style="margin-bottom:2px">在网格上直接改像素，参数调整后编辑仍保留</div>
@@ -289,7 +301,7 @@
       </details>
 
       <!-- 图层 -->
-      <details class="grp" id="grp-layers">
+      <details class="grp adv" id="grp-layers">
         <summary>图层</summary>
         <div class="grp-body">
           <div class="layer-tools">
@@ -304,7 +316,7 @@
       </details>
 
       <!-- 历史记录 -->
-      <details class="grp" id="grp-history">
+      <details class="grp adv" id="grp-history">
         <summary>历史记录</summary>
         <div class="grp-body">
           <div id="history-list" class="history-list">
@@ -314,7 +326,7 @@
       </details>
 
       <!-- 风格化 -->
-      <details class="grp" id="grp-filters">
+      <details class="grp adv" id="grp-filters">
         <summary>风格化滤镜</summary>
         <div class="grp-body">
           <div class="field">
@@ -358,7 +370,7 @@
       </details>
 
       <!-- 色彩 -->
-      <details class="grp">
+      <details class="grp adv">
         <summary>色彩调整</summary>
         <div class="grp-body">
           <div class="field"><label>亮度 <b data-out="brightness">0</b></label>
@@ -377,8 +389,9 @@
 
       <!-- 调色板 -->
       <details class="grp" open>
-        <summary>调色板与量化</summary>
+        <summary>④ 颜色风格</summary>
         <div class="grp-body">
+          <p class="grp-desc">选择颜色数量和调色板，画面配色会更统一。</p>
           <div class="field"><label>模式</label>
             <select data-p="paletteMode">
               <option value="auto">自动提取（按图片）</option>
@@ -398,7 +411,7 @@
             <select data-p="paletteName" id="sel-palette"></select>
             <div class="swatches" id="swatch-box"></div>
           </div>
-          <div class="field" data-when="custom">
+          <div class="field pro-only" data-when="custom">
             <label>自定义调色板 <span class="tiny-note" id="custom-count">0 色</span></label>
             <div class="swatches" id="custom-swatch-box"></div>
             <div class="row two" style="margin-top:6px">
@@ -407,11 +420,11 @@
             </div>
             <button class="btn tiny" id="btn-pal-from-image" style="margin-top:6px">从当前图片提取</button>
           </div>
-          <div class="field" data-when="preset,custom">
+          <div class="field pro-only" data-when="preset,custom">
             <label>颜色裁剪 <b data-out="presetLimit">全部</b></label>
             <input type="range" data-p="presetLimit" min="0" max="64" step="1" value="0" />
           </div>
-          <div class="field"><label>颜色距离</label>
+          <div class="field pro-only"><label>颜色距离</label>
             <select data-p="distance">
               <option value="weighted">加权 RGB（快）</option>
               <option value="lab">OKLab（更准）</option>
@@ -421,7 +434,7 @@
       </details>
 
       <!-- 抖动 -->
-      <details class="grp">
+      <details class="grp adv">
         <summary>抖动</summary>
         <div class="grp-body">
           <div class="field"><label>算法</label>
@@ -444,7 +457,7 @@
       </details>
 
       <!-- 透明 -->
-      <details class="grp">
+      <details class="grp adv">
         <summary>透明通道</summary>
         <div class="grp-body">
           <div class="field"><label>透明处理</label>
@@ -463,9 +476,10 @@
 
       <!-- 导出 -->
       <details class="grp" open>
-        <summary>放大与导出</summary>
+        <summary>⑤ 导出设置</summary>
         <div class="grp-body">
-          <div class="field">
+          <p class="grp-desc">设置放大倍数和保存格式。先在中间预览效果，满意后再保存。</p>
+          <div class="field pro-only">
             <label>输出尺寸方式</label>
             <select data-p="outSizeMode">
               <option value="scale">按放大倍数</option>
@@ -476,7 +490,7 @@
             <label>放大倍数 <b data-out="scale">8</b>×</label>
             <input type="range" data-p="scale" min="1" max="32" step="1" />
           </div>
-          <div class="row two" data-when="custom">
+          <div class="row two pro-only" data-when="custom">
             <div class="field">
               <label>输出宽 <b data-out="outWidth">自动</b></label>
               <div class="slider-num">
@@ -492,7 +506,7 @@
               </div>
             </div>
           </div>
-          <div class="hint tiny" data-when="custom">宽填 0 表示按高度推算，高填 0 表示按宽度等比</div>
+          <div class="hint tiny pro-only" data-when="custom">宽填 0 表示按高度推算，高填 0 表示按宽度等比</div>
           <div class="field"><label>导出格式</label>
             <select data-p="format">
               <option value="png">PNG（无损 / 支持透明）</option>
@@ -500,19 +514,19 @@
               <option value="jpeg">JPEG（有损 / 无透明）</option>
             </select>
           </div>
-          <div class="field" data-when="jpeg"><label>JPEG 质量 <b data-out="jpegQuality">90</b></label>
+          <div class="field pro-only" data-when="jpeg"><label>JPEG 质量 <b data-out="jpegQuality">90</b></label>
             <input type="range" data-p="jpegQuality" min="50" max="100" step="1" /></div>
-          <div class="field"><label>文件名模板</label>
+          <div class="field pro-only"><label>文件名模板</label>
             <input type="text" data-p="nameTpl" class="txt" spellcheck="false" /></div>
-          <div class="hint tiny">可用变量：{name} {W} {H} {n} {i}</div>
+          <div class="hint tiny pro-only">可用变量：{name} {W} {H} {n} {i}</div>
 
-          <div class="field" style="margin-top:4px"><label>额外导出</label>
+          <div class="field pro-only" style="margin-top:4px"><label>额外导出</label>
             <div class="row two">
               <button class="btn tiny" id="btn-export-ascii">字符画 TXT</button>
               <button class="btn tiny" id="btn-export-csv">像素 CSV</button>
             </div>
           </div>
-          <div class="field">
+          <div class="field pro-only">
             <label>字符集 <span class="tiny-note">从暗到亮</span></label>
             <input type="text" id="ascii-chars" class="txt" spellcheck="false"
                    value="@%#*+=-:. " />
@@ -520,13 +534,21 @@
         </div>
       </details>
 
-      <details class="grp">
+      <details class="grp adv">
         <summary>性能</summary>
         <div class="grp-body">
           <div class="field"><label>并发数 <b data-out="concurrency">2</b></label>
             <input type="range" data-p="concurrency" min="1" max="4" step="1" /></div>
         </div>
       </details>
+
+      <!-- 新手模式：展开高级设置入口 -->
+      <div class="adv-entry" id="adv-entry">
+        <p class="adv-hint">想调整裁剪、滤镜、抖动、图层等进阶功能？</p>
+        <button id="btn-adv-toggle" class="btn tiny wide" aria-expanded="false">
+          <span id="adv-toggle-label">展开全部高级设置</span>
+        </button>
+      </div>
 
     </div>
   </aside>
@@ -535,6 +557,26 @@
 <div id="toast" class="toast"></div>
 <input type="file" id="file-input" accept="image/*" multiple hidden />
 <input type="file" id="folder-input" webkitdirectory directory multiple hidden />
+
+<!-- ============ 新手引导弹层（首次运行自动显示） ============ -->
+<div id="welcome" class="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
+  <div class="welcome-card">
+    <button id="welcome-close" class="welcome-close" title="关闭">×</button>
+    <div class="welcome-hero">▚▞</div>
+    <h2 class="welcome-title" id="welcome-title">三步做出像素画</h2>
+    <p class="welcome-lead">像素工坊把图片转成像素图。新手按下面三步走，全程本地处理，不上传图片。</p>
+    <ol class="welcome-steps">
+      <li><b>1</b><div><strong>导入图片</strong><span>把图片拖到左侧，或点顶部「＋ 添加图片」</span></div></li>
+      <li><b>2</b><div><strong>选个风格</strong><span>在右侧「② 快速风格」点一个预设；③ 尺寸、④ 颜色可以先不调，随时再微调</span></div></li>
+      <li><b>3</b><div><strong>保存导出</strong><span>满意后点顶部「保存当前」，或「批量导出 ZIP」</span></div></li>
+    </ol>
+    <div class="welcome-actions">
+      <button id="welcome-start" class="btn primary">开始，导入图片</button>
+      <button id="welcome-skip" class="btn ghost">先看看界面</button>
+    </div>
+    <p class="welcome-foot">想调整裁剪、滤镜、图层等进阶功能？切到「专业」模式即可。</p>
+  </div>
+</div>
 
 <!-- ===== 脚本装载顺序（file:// 下必须用经典 script） ===== -->
 <script src="js/util/crc32.js"></script>
@@ -571,6 +613,7 @@
 <script src="js/ui/updater-ui.js"></script>
 <script src="js/ui/announce.js"></script>
 <script src="js/pwa.js"></script>
+<script src="js/ui/onboarding.js"></script>
 <script src="js/boot.js"></script>
 </body>
 </html>

@@ -87,7 +87,7 @@
 
   var PRESETS = [
     {
-      id: 'gb', label: 'Game Boy',
+      id: 'gb', label: 'Game Boy', desc: '4 色经典掌机绿',
       p: {
         sizeMode: 'width', width: 160, blockSize: 16, lockRatio: true, sample: 'area',
         paletteMode: 'preset', paletteName: 'gameboy4', presetLimit: 0,
@@ -97,7 +97,7 @@
       }
     },
     {
-      id: 'nes', label: 'NES 像素',
+      id: 'nes', label: 'NES 像素', desc: '任天堂红白机风格',
       p: {
         sizeMode: 'width', width: 128, blockSize: 16, lockRatio: true, sample: 'area',
         paletteMode: 'preset', paletteName: 'nes55', presetLimit: 24,
@@ -107,7 +107,7 @@
       }
     },
     {
-      id: 'pico', label: 'PICO-8',
+      id: 'pico', label: 'PICO-8', desc: '16 色复古游戏机',
       p: {
         sizeMode: 'width', width: 128, blockSize: 16, lockRatio: true, sample: 'area',
         paletteMode: 'preset', paletteName: 'pico8', presetLimit: 0,
@@ -117,7 +117,7 @@
       }
     },
     {
-      id: 'real', label: '16 色写实',
+      id: 'real', label: '16 色写实', desc: '自动提取 16 色',
       p: {
         sizeMode: 'width', width: 96, blockSize: 16, lockRatio: true, sample: 'area',
         paletteMode: 'auto', colors: 16, distance: 'lab',
@@ -127,7 +127,7 @@
       }
     },
     {
-      id: 'line', label: '1-bit 线稿',
+      id: 'line', label: '1-bit 线稿', desc: '黑白二值线稿',
       p: {
         sizeMode: 'width', width: 128, blockSize: 16, lockRatio: true, sample: 'area',
         paletteMode: 'binary', distance: 'weighted',
@@ -137,7 +137,7 @@
       }
     },
     {
-      id: 'hires', label: '高清像素',
+      id: 'hires', label: '高清像素', desc: '32 色高细节',
       p: {
         sizeMode: 'width', width: 256, blockSize: 8, lockRatio: true, sample: 'area',
         paletteMode: 'auto', colors: 32, distance: 'lab',

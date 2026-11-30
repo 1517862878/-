@@ -144,19 +144,54 @@
   }
 
   /* ------------------ 预设 UI ------------------ */
+  function sampleColors(list, max) {
+    max = max || 12;
+    if (list.length <= max) return list;
+    var out = [];
+    for (var i = 0; i < max; i++) {
+      out.push(list[Math.round((list.length - 1) * i / (max - 1))]);
+    }
+    return out;
+  }
+
+  function presetSwatch(p) {
+    var cfg = p.p || {};
+    var colors = [];
+    if (cfg.paletteMode === 'preset' && cfg.paletteName && PX.palettes) {
+      var def = PX.palettes[cfg.paletteName];
+      if (def && def.colors) colors = def.colors;
+    } else if (cfg.paletteMode === 'binary') {
+      colors = ['#0a0a0a', '#ffffff'];
+    }
+    if (colors.length) {
+      return 'linear-gradient(90deg,' + sampleColors(colors, 12).join(',') + ')';
+    }
+    /* 自动提取：品牌色渐变，暗示「按图片配色」 */
+    return 'linear-gradient(90deg,#3ecf8e,#4fa9ff,#a78bfa,#f0b429,#ff6b6b)';
+  }
+
   function initPresets() {
     var row = document.getElementById('preset-row');
     if (!row) return;
     var html = '';
     PX.params.PRESETS.forEach(function (p) {
-      html += '<button class="btn tiny" data-preset="' + p.id + '">' + p.label + '</button>';
+      var desc = p.desc || '';
+      var title = p.label + (desc ? ' — ' + desc : '');
+      html += '<button type="button" class="preset-card" data-preset="' + p.id +
+        '" title="' + title + '">' +
+        '<span class="pc-swatch" aria-hidden="true" style="background:' + presetSwatch(p) + '"></span>' +
+        '<span class="pc-name">' + p.label + '</span>' +
+        '<span class="pc-desc">' + desc + '</span>' +
+        '</button>';
     });
     row.innerHTML = html;
     row.addEventListener('click', function (e) {
       var b = e.target.closest('[data-preset]');
       if (!b) return;
       PX.params.applyPreset(b.getAttribute('data-preset'));
-      PX.toast('已应用预设：' + b.textContent);
+      var nameEl = b.querySelector('.pc-name');
+      var name = nameEl ? nameEl.textContent : b.getAttribute('data-preset');
+      PX.toast('已应用预设：' + name);
     });
 
     var sel = document.getElementById('sel-palette');
@@ -326,6 +361,9 @@
     });
 
     initActions();
+
+    /* 新手引导与界面模式（onboarding.js 在 boot.js 之前加载） */
+    if (PX.onboarding) PX.onboarding.init();
 
     /* 更新公告：顶栏版本号按钮 + 首次运行/升级后自动提示 */
     if (PX.announce) PX.announce.init();
