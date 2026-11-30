@@ -11,6 +11,7 @@
     height: 64,
     blockSize: 16,
     lockRatio: true,
+    maxGrid: 1024,
     sample: 'area',
     // 色彩
     brightness: 0,
@@ -141,8 +142,25 @@
     gamma: 1, ditherAmount: 1, alphaThreshold: 1, jpegQuality: 1,
     width: 1, height: 1, blockSize: 1, colors: 1, presetLimit: 1,
     scale: 1, concurrency: 1, brightness: 1, contrast: 1,
-    saturation: 1, hue: 1
+    saturation: 1, hue: 1, maxGrid: 1
   };
+
+  /* 数值输入的合法范围（与 HTML 的 min/max 保持一致） */
+  var NUM_RANGE = {
+    width: [4, 2048],
+    height: [4, 2048],
+    blockSize: [1, 128]
+  };
+
+  /* 快速分辨率预设 */
+  var RES_PRESETS = [
+    { label: '16', w: 16 }, { label: '32', w: 32 },
+    { label: '48', w: 48 }, { label: '64', w: 64 },
+    { label: '96', w: 96 }, { label: '128', w: 128 },
+    { label: '192', w: 192 }, { label: '256', w: 256 },
+    { label: '384', w: 384 }, { label: '512', w: 512 },
+    { label: '768', w: 768 }, { label: '1024', w: 1024 }
+  ];
 
   function init(el) {
     root = el;
@@ -167,6 +185,7 @@
         set(patch);
         refreshDerived();
         refreshVisibility();
+        syncNumbers();
       };
 
       // range / text 用 input 实时响应；select / checkbox / color 用 change
@@ -176,8 +195,89 @@
       if (type === 'range') el2.addEventListener('change', handler);
     });
 
+    /* 数字输入框：与滑杆双向同步 */
+    Array.prototype.forEach.call(root.querySelectorAll('[data-pnum]'), function (el3) {
+      var key = el3.getAttribute('data-pnum');
+      el3.value = state[key];
+
+      var commit = function () {
+        var r = NUM_RANGE[key] || [0, 9999];
+        var v = parseFloat(el3.value);
+        if (!isFinite(v)) { el3.value = state[key]; return; }
+        v = Math.round(Math.max(r[0], Math.min(r[1], v)));
+        el3.value = v;
+        var patch = {};
+        patch[key] = v;
+        set(patch);
+        refreshDerived();
+        syncNumbers();
+      };
+
+      el3.addEventListener('change', commit);
+      el3.addEventListener('blur', commit);
+      el3.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); commit(); el3.blur(); }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          var r = NUM_RANGE[key] || [0, 9999];
+          var step = e.shiftKey ? 10 : 1;
+          var v = (parseFloat(el3.value) || 0) + (e.key === 'ArrowUp' ? step : -step);
+          el3.value = Math.max(r[0], Math.min(r[1], v));
+          commit();
+        }
+      });
+    });
+
+    initResChips();
     refreshDerived();
     refreshVisibility();
+    syncNumbers();
+  }
+
+  /** 数字框 ↔ 滑杆双向同步 */
+  function syncNumbers() {
+    if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-pnum]'), function (el) {
+      var key = el.getAttribute('data-pnum');
+      if (document.activeElement === el) return;   // 正在输入时不打断
+      var v = state[key];
+      if (String(el.value) !== String(v)) el.value = v;
+    });
+    /* 同时反向同步滑杆 —— 数字框输入后滑杆必须跟着动 */
+    Array.prototype.forEach.call(root.querySelectorAll('[data-p]'), function (el) {
+      var key = el.getAttribute('data-p');
+      if (el.type !== 'range') return;
+      var v = state[key];
+      if (v !== undefined && String(el.value) !== String(v)) el.value = v;
+    });
+  }
+
+  /** 快速分辨率按钮 */
+  function initResChips() {
+    var box = document.getElementById('res-chips');
+    if (!box) return;
+    box.innerHTML = RES_PRESETS.map(function (r) {
+      return '<button type="button" class="chip" data-res="' + r.w + '">' + r.label + '</button>';
+    }).join('');
+
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-res]');
+      if (!b) return;
+      var w = parseInt(b.getAttribute('data-res'), 10);
+      var need = Math.max(w, state.height || 0);
+      /* 分辨率超过当前上限时自动提升上限，避免点了没反应 */
+      var patch = { width: w, sizeMode: 'width' };
+      var cap = parseInt(state.maxGrid, 10) || 1024;
+      if (need > cap) {
+        var opts = [512, 1024, 2048, 4096];
+        for (var i = 0; i < opts.length; i++) {
+          if (opts[i] >= need) { patch.maxGrid = opts[i]; break; }
+        }
+      }
+      set(patch);
+      syncAll();
+      emit();
+    });
   }
 
   function applyToControl(el2, key) {
@@ -198,6 +298,7 @@
     });
     refreshDerived();
     refreshVisibility();
+    syncNumbers();
   }
 
   /* ---- 数值回显 + 高度自动 ---- */
@@ -221,6 +322,12 @@
       var auto = (state.sizeMode === 'width' && state.lockRatio);
       hEl.disabled = auto;
     }
+    // 锁定比例时，高度数字框也禁用（高度由宽度推导）
+    Array.prototype.forEach.call(root.querySelectorAll('[data-pnum="height"]'), function (el) {
+      var isAuto = (state.sizeMode === 'width' && state.lockRatio);
+      el.disabled = isAuto;
+      el.title = isAuto ? '高度由宽度按比例自动计算' : '';
+    });
 
     // 调色板色块
     renderSwatches();
@@ -231,6 +338,7 @@
   var WHEN_TOKENS = {
     width:  function (s) { return s.sizeMode === 'width' || s.sizeMode === 'fixed'; },
     height: function (s) { return s.sizeMode === 'width' || s.sizeMode === 'fixed'; },
+    fixed:  function (s) { return s.sizeMode === 'width' || s.sizeMode === 'fixed'; },
     block:  function (s) { return s.sizeMode === 'block'; },
     auto:   function (s) { return s.paletteMode === 'auto'; },
     preset: function (s) { return s.paletteMode === 'preset'; },
@@ -239,7 +347,6 @@
     flatten:function (s) { return s.alphaMode === 'flatten'; },
     jpeg:   function (s) { return s.format === 'jpeg'; }
   };
-
   function refreshVisibility() {
     if (!root) return;
     Array.prototype.forEach.call(root.querySelectorAll('[data-when]'), function (el2) {

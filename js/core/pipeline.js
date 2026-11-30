@@ -45,10 +45,11 @@
 
   /**
    * 根据参数与源图尺寸计算输出网格宽高
+   * maxGrid 是可调的分辨率上限，超出时等比收敛（不改变宽高比）
    */
   function computeGrid(srcW, srcH, p) {
     var W, H;
-    var maxDim = 1024;
+    var cap = Math.max(16, Math.min(4096, p.maxGrid || 1024));
 
     if (p.sizeMode === 'block') {
       var bs = Math.max(1, p.blockSize || 16);
@@ -65,8 +66,12 @@
         : Math.max(1, p.height | 0);
     }
 
-    if (W > maxDim) W = maxDim;
-    if (H > maxDim) H = maxDim;
+    /* 上限保护：等比收敛，避免把图压扁 */
+    if (W > cap || H > cap) {
+      var k = Math.min(cap / W, cap / H);
+      W = Math.max(1, Math.round(W * k));
+      H = Math.max(1, Math.round(H * k));
+    }
     return { width: W, height: H };
   }
 

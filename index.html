@@ -135,25 +135,54 @@
             <label>尺寸模式</label>
             <select data-p="sizeMode">
               <option value="width">按目标像素宽</option>
-              <option value="block">按每格源像素</option>
               <option value="fixed">固定宽高</option>
+              <option value="block">按每格源像素</option>
             </select>
           </div>
-          <div class="row two" data-when="width">
+
+          <!-- 快速分辨率 -->
+          <div class="field" data-when="width,fixed">
+            <label>快速分辨率 <span class="tiny-note">点一下直接套用</span></label>
+            <div class="chips" id="res-chips"></div>
+          </div>
+
+          <div class="row two" data-when="width,fixed">
             <div class="field">
               <label>像素宽 <b data-out="width">64</b></label>
-              <input type="range" data-p="width" min="8" max="512" step="1" />
+              <div class="slider-num">
+                <input type="range" data-p="width" min="4" max="2048" step="1" />
+                <input type="number" class="num" data-pnum="width" min="4" max="2048" step="1" />
+              </div>
             </div>
             <div class="field">
               <label>像素高 <b data-out="height">自动</b></label>
-              <input type="range" data-p="height" min="8" max="512" step="1" disabled />
+              <div class="slider-num">
+                <input type="range" data-p="height" min="4" max="2048" step="1" />
+                <input type="number" class="num" data-pnum="height" min="4" max="2048" step="1" />
+              </div>
             </div>
           </div>
+
           <div class="field" data-when="block">
             <label>每格源像素 <b data-out="blockSize">16</b></label>
-            <input type="range" data-p="blockSize" min="2" max="64" step="1" />
+            <div class="slider-num">
+              <input type="range" data-p="blockSize" min="1" max="128" step="1" />
+              <input type="number" class="num" data-pnum="blockSize" min="1" max="128" step="1" />
+            </div>
           </div>
+
           <label class="chk"><input type="checkbox" data-p="lockRatio" checked /> 锁定宽高比</label>
+
+          <div class="field" data-when="width,fixed">
+            <label>上限保护 <span class="tiny-note">超出自动收敛</span></label>
+            <select data-p="maxGrid">
+              <option value="512">512（最快）</option>
+              <option value="1024" selected>1024（推荐）</option>
+              <option value="2048">2048（高清，较慢）</option>
+              <option value="4096">4096（极限）</option>
+            </select>
+          </div>
+
           <div class="field">
             <label>取样核</label>
             <select data-p="sample">

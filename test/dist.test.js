@@ -131,7 +131,7 @@ ok('PX.zip 可用', !!(PX && PX.zip));
 
 /* ---------- 启动后 DOM ---------- */
 console.log('\n[3] 启动后 DOM 状态');
-ok('参数控件 28 个', doc.querySelectorAll('[data-p]').length === 28,
+ok('参数控件 29 个', doc.querySelectorAll('[data-p]').length === 29,
   doc.querySelectorAll('[data-p]').length);
 ok('预设按钮 6 个', doc.querySelectorAll('[data-preset]').length === 6,
   doc.querySelectorAll('[data-preset]').length);
