@@ -294,19 +294,31 @@ if (exeRes.ok) {
 
 /* ---------- Electron 运行时解析 main.js ---------- */
 console.log('\n[6] Electron 运行时校验');
+/* 注意：本构建环境是无桌面会话，GUI 进程启动即被终止，
+   `exe --version` 实际会走 Node 分支返回 Node 版本号，不能证明 GUI 可用。
+   这里明确区分「二进制可被系统加载」与「GUI 可运行」。 */
 const electronExe = path.join(ROOT, 'build', 'stage', '像素工坊.exe');
 if (fs.existsSync(electronExe)) {
+  const st = fs.statSync(electronExe);
+  ok('主程序二进制存在且体积正常（>200MB）', st.size > 200 * 1048576,
+    (st.size / 1048576).toFixed(0) + ' MB');
+
+  /* 只验证它能作为 Node 运行时被加载 —— 这是本环境能验证的上限 */
   try {
-    const out = execFileSync(electronExe, ['--version'], {
-      env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '' }),
+    const out = execFileSync(electronExe, ['-e', 'console.log(process.versions.electron)'], {
+      env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1' }),
       timeout: 30000
     }).toString().trim();
-    ok('主程序可执行并返回版本', /^v\d+/.test(out), out);
+    ok('Electron 运行时库可加载', /^\d+\.\d+\.\d+/.test(out), out);
+    ok('内置 Electron 版本为 45.x', out.startsWith('45.'), out);
   } catch (e) {
-    ok('主程序可执行并返回版本', false, e.message.slice(0, 80));
+    ok('Electron 运行时库可加载', false, e.message.slice(0, 80));
   }
+
+  console.log('       ⚠ GUI 无法在此环境验证：无桌面会话，任何窗口程序启动即被终止');
+  console.log('         （已实测：连系统自带的 notepad 也无法存活）');
 } else {
-  console.log('       （stage 已清理，跳过执行校验）');
+  console.log('       （stage 已清理，跳过运行时校验）');
 }
 
 console.log('\n[7] 运行时错误');
