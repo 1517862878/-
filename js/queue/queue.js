@@ -64,10 +64,21 @@
     var i = indexOf(id);
     if (i < 0) return null;
     var it = items[i];
-    if (it.bitmap && it.bitmap.close) { try { it.bitmap.close(); } catch (e) {} }
+    releaseBitmap(it);
     PX.pipeline.dropCache(id);
     items.splice(i, 1);
     return it;
+  }
+
+  /** 释放图像资源：ImageBitmap 需要显式 close，否则批量处理会吃光内存 */
+  function releaseBitmap(it) {
+    if (!it) return;
+    try {
+      if (typeof it.close === 'function') it.close();
+      else if (it.bitmap && typeof it.bitmap.close === 'function') it.bitmap.close();
+    } catch (e) { /* 已释放或不可关闭 */ }
+    it.bitmap = null;
+    it.close = null;
   }
 
   function indexOf(id) {
@@ -82,8 +93,7 @@
 
   function clear() {
     for (var i = 0; i < items.length; i++) {
-      var it = items[i];
-      if (it.bitmap && it.bitmap.close) { try { it.bitmap.close(); } catch (e) {} }
+      releaseBitmap(items[i]);
     }
     items.length = 0;
     usedNames = Object.create(null);

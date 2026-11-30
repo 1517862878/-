@@ -161,6 +161,14 @@ setTimeout(() => {
   ok('队列计数更新为 3', doc.getElementById('queue-count').textContent === '3',
     doc.getElementById('queue-count').textContent);
 
+  /* 回归防线：item.bitmap 必须是可直接作为 drawImage 源的图像对象，
+     不能是 decode() 返回的 { bitmap, width, height, close } 包装体。
+     历史上这里踩过坑，导致 "Failed to execute 'drawImage'" 崩溃。 */
+  ok('item.bitmap 不是包装对象（drawImage 契约）',
+    items[0].bitmap && items[0].bitmap.bitmap === undefined &&
+    typeof items[0].bitmap.width === 'number',
+    items[0].bitmap ? Object.keys(items[0].bitmap).join(',') : 'null');
+
   /* ---------- 调参触发渲染 ---------- */
   console.log('\n[4] 调参触发渲染');
   const p = PX.params.get();

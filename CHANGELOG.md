@@ -8,6 +8,16 @@
 
 首个正式发布版本。
 
+### 修复（用户实测反馈）
+
+- **导入任何图片都崩溃**：`Failed to execute 'drawImage': The provided value is not
+  of type (HTMLCanvasElement or HTMLImageElement or ImageBitmap ...)`
+  `decode()` 返回 `{ bitmap, width, height, close }` 包装对象，
+  而 `boot.js` 把整个包装对象赋给了 `item.bitmap`，导致 `drawImage` 拿到普通对象被拒。
+  现在正确解包为 `dec.bitmap`。
+- **ImageBitmap 未释放**：`queue.js` 里判断 `it.bitmap.close` 永远为假，
+  批量处理时内存不会被回收。新增 `releaseBitmap()` 统一释放。
+
 ### 修复（发布前测试发现）
 
 - **文件名模板 `{i}` 变量失效**：`exportItem` 传入 `i`，而 `buildName` 读取 `ctx.index`，
@@ -80,16 +90,21 @@
 
 ### 测试
 
-210 项自动化断言全部通过：
+226 项自动化断言全部通过：
 
 | 套件 | 覆盖 | 断言 |
 | --- | --- | --- |
 | logic | CRC32 / 颜色空间 / 调色板 / 抖动 / ZIP | 35 |
 | canvas | 重采样 / 黑边回归 / 最近邻 / 画布上限 | 27 |
 | dom.contract | DOM 契约 / 脚本顺序 / 参数配对 | 40 |
-| ui.integration | 完整启动链路 + 导入 + 导出 | 46 |
+| ui.integration | 完整启动链路 + 导入 + 导出 | 47 |
 | edge | 边界场景 / 文件名模板 / ZIP 上限 | 31 |
+| contract.bitmap | **图像源契约**（drawImage 类型检查） | 16 |
 | dist | 单文件发行版完整性 + 真实执行 | 31 |
+
+`contract.bitmap` 是为本次崩溃新增的回归套件：它坚持走真实的
+`PX.app.addFiles` → `PX.decode` → `item.bitmap` 链路，并校验该对象
+可直接作为 `drawImage` 的源。已验证：把 bug 改回去，该套件会立即失败。
 
 ### 已知限制
 

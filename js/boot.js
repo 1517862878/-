@@ -25,7 +25,10 @@
       item.status = 'loading';
       gate.run(function () {
         return PX.decode(f).then(function (dec) {
-          item.bitmap = dec;
+          // decode 返回 { bitmap, width, height, close } 包装对象，
+          // item.bitmap 必须是真正可作为 drawImage 源的图像对象
+          item.bitmap = dec.bitmap;
+          item.close = dec.close;
           item.srcW = dec.width;
           item.srcH = dec.height;
           item.rev++;
