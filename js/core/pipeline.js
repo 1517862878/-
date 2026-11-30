@@ -132,11 +132,14 @@
       bgColor: params.bgColor
     });
 
-    /* 叠加手工编辑层（画笔/橡皮） */
+    /* 风格化滤镜（在抖动之后、合成之前，作用于最终配色） */
+    if (PX.filters) PX.filters.applyAll(res2.data, W, H, params);
+
+    /* 叠加手工编辑层（多图层压平后合成） */
     var outData = res2.data;
-    if (item.editLayer && item.editLayer.width === W && item.editLayer.height === H &&
-      PX.editor && PX.editor.countEdited(item.editLayer) > 0) {
-      outData = PX.editor.composite(outData, item.editLayer);
+    if (item.edit && item.edit.width === W && item.edit.height === H &&
+      PX.editor && PX.editor.countEdited(item) > 0) {
+      outData = PX.editor.composite(outData, item);
     }
 
     var tAll = now() - t0;

@@ -56,16 +56,33 @@
     // 编辑器
     brushSize: 1,
     brushColor: '#000000',
-    editTool: 'none'
+    editTool: 'none',
+    symmetry: 'none',
+    fillTolerance: 32,
+    // 风格化滤镜
+    posterizeLevels: 32,
+    noiseAmount: 0,
+    noiseMono: true,
+    noiseSeed: 12345,
+    outlineOn: false,
+    outlineStrength: 35,
+    outlineColor: '#000000',
+    outlineThickness: 1,
+    crtOn: false,
+    crtSpacing: 2,
+    crtStrength: 35,
+    crtRgbShift: false
   };
 
   /* 这些键是复合值或由专用控件管理，不需要 data-p 滑杆 */
   var NO_CONTROL_KEYS = [
-    'crop',         // 由裁剪对话框管理
+    'crop',          // 由裁剪对话框管理
     'customPalette', // 由调色板导入/提取管理
-    'bgKey',        // 自动检测，无控件
-    'rotate',       // 由旋转按钮管理
-    'editTool'      // 由工具按钮管理
+    'bgKey',         // 自动检测，无控件
+    'rotate',        // 由旋转按钮管理
+    'editTool',      // 由工具按钮管理
+    'symmetry',      // 由对称按钮管理
+    'noiseSeed'      // 内部固定值
   ];
 
   var PRESETS = [
@@ -376,7 +393,10 @@
     flatten:function (s) { return s.alphaMode === 'flatten'; },
     jpeg:   function (s) { return s.format === 'jpeg'; },
     scale:  function (s) { return s.outSizeMode !== 'custom'; },
-    bgremove: function (s) { return !!s.bgRemove; }
+    bgremove: function (s) { return !!s.bgRemove; },
+    filltool: function (s) { return s.editTool === 'fill'; },
+    outline: function (s) { return !!s.outlineOn; },
+    crt:    function (s) { return !!s.crtOn; }
   };
   function refreshVisibility() {
     if (!root) return;

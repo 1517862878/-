@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>像素工坊 Pixelizer — 批量图片转像素图</title>
 <link rel="stylesheet" href="css/app.css" />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#2b7fd4" />
 </head>
 <body>
 
@@ -63,6 +65,12 @@
           <button data-mode="split">分屏</button>
           <button data-mode="source">原图</button>
         </div>
+        <label class="chk mini"><input type="checkbox" id="chk-onion" /> 洋葱皮</label>
+        <span id="onion-controls" style="display:none">
+          <input type="range" id="onion-ratio" min="0" max="100" value="50"
+                 class="mini-range" title="原图叠加比例" />
+          <b id="onion-ratio-val" class="tiny-note">50%</b>
+        </span>
         <select id="zoom" class="mini-sel" title="预览缩放">
           <option value="fit">适应窗口</option>
           <option value="1">100%</option>
@@ -84,6 +92,7 @@
         <div class="canvas-box" id="box-result">
           <div class="cv-stack">
             <canvas id="cv-result"></canvas>
+            <canvas id="cv-onion"></canvas>
             <canvas id="cv-grid"></canvas>
           </div>
           <span class="tag" id="tag-result">结果</span>
@@ -229,7 +238,7 @@
       </details>
 
       <!-- 像素编辑 -->
-      <details class="grp" id="grp-edit">
+      <details class="grp" id="grp-edit" open>
         <summary>像素编辑</summary>
         <div class="grp-body">
           <div class="hint tiny" style="margin-bottom:2px">在网格上直接改像素，参数调整后编辑仍保留</div>
@@ -237,6 +246,7 @@
             <button type="button" class="chip" data-tool="none">浏览</button>
             <button type="button" class="chip" data-tool="pencil">画笔</button>
             <button type="button" class="chip" data-tool="eraser">橡皮</button>
+            <button type="button" class="chip" data-tool="fill">油漆桶</button>
             <button type="button" class="chip" data-tool="picker">取色</button>
           </div>
           <div class="field">
@@ -246,11 +256,27 @@
               <input type="number" class="num" data-pnum="brushSize" min="1" max="16" step="1" />
             </div>
           </div>
+          <div class="field" data-when="filltool">
+            <label>填充容差 <b data-out="fillTolerance">32</b></label>
+            <div class="slider-num">
+              <input type="range" data-p="fillTolerance" min="0" max="120" step="1" />
+              <input type="number" class="num" data-pnum="fillTolerance" min="0" max="120" step="1" />
+            </div>
+          </div>
           <div class="field">
             <label>画笔颜色</label>
             <div class="row" style="align-items:center;gap:6px">
               <input type="color" data-p="brushColor" value="#000000" style="flex:0 0 60px" />
               <span class="hint tiny" id="brush-color-hex" style="flex:1">#000000</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>对称绘制</label>
+            <div class="chips" id="sym-chips">
+              <button type="button" class="chip" data-sym="none">关闭</button>
+              <button type="button" class="chip" data-sym="h">水平</button>
+              <button type="button" class="chip" data-sym="v">垂直</button>
+              <button type="button" class="chip" data-sym="both">四向</button>
             </div>
           </div>
           <div class="row three">
@@ -259,6 +285,75 @@
             <button class="btn tiny" id="btn-clear-edit">清除</button>
           </div>
           <div class="hint tiny" id="edit-count">未编辑</div>
+        </div>
+      </details>
+
+      <!-- 图层 -->
+      <details class="grp" id="grp-layers">
+        <summary>图层</summary>
+        <div class="grp-body">
+          <div class="layer-tools">
+            <button class="btn tiny" id="btn-layer-add" title="新建图层">＋</button>
+            <button class="btn tiny" id="btn-layer-dup" title="复制当前图层">副本</button>
+            <button class="btn tiny" id="btn-layer-del" title="删除当前图层">删除</button>
+            <button class="btn tiny" id="btn-layer-up" title="上移">↑</button>
+            <button class="btn tiny" id="btn-layer-down" title="下移">↓</button>
+          </div>
+          <div id="layer-list" class="layer-list"></div>
+        </div>
+      </details>
+
+      <!-- 历史记录 -->
+      <details class="grp" id="grp-history">
+        <summary>历史记录</summary>
+        <div class="grp-body">
+          <div id="history-list" class="history-list">
+            <div class="hint tiny">还没有操作</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 风格化 -->
+      <details class="grp" id="grp-filters">
+        <summary>风格化滤镜</summary>
+        <div class="grp-body">
+          <div class="field">
+            <label>色调分离 <b data-out="posterizeLevels">关闭</b></label>
+            <input type="range" data-p="posterizeLevels" min="2" max="32" step="1" />
+          </div>
+          <div class="field">
+            <label>噪点颗粒 <b data-out="noiseAmount">关闭</b></label>
+            <input type="range" data-p="noiseAmount" min="0" max="100" step="1" />
+          </div>
+          <label class="chk"><input type="checkbox" data-p="noiseMono" checked /> 单色噪点</label>
+
+          <label class="chk"><input type="checkbox" data-p="outlineOn" /> 卡通描边</label>
+          <div class="field" data-when="outline">
+            <label>描边强度 <b data-out="outlineStrength">35</b></label>
+            <input type="range" data-p="outlineStrength" min="1" max="100" step="1" />
+          </div>
+          <div class="field" data-when="outline">
+            <label>描边粗细 <b data-out="outlineThickness">1</b> px</label>
+            <div class="slider-num">
+              <input type="range" data-p="outlineThickness" min="1" max="3" step="1" />
+              <input type="number" class="num" data-pnum="outlineThickness" min="1" max="3" step="1" />
+            </div>
+          </div>
+          <div class="field" data-when="outline">
+            <label>描边颜色</label>
+            <input type="color" data-p="outlineColor" value="#000000" />
+          </div>
+
+          <label class="chk"><input type="checkbox" data-p="crtOn" /> CRT 扫描线</label>
+          <div class="field" data-when="crt">
+            <label>扫描间距 <b data-out="crtSpacing">2</b> px</label>
+            <input type="range" data-p="crtSpacing" min="2" max="6" step="1" />
+          </div>
+          <div class="field" data-when="crt">
+            <label>扫描强度 <b data-out="crtStrength">35</b></label>
+            <input type="range" data-p="crtStrength" min="0" max="100" step="1" />
+          </div>
+          <label class="chk" data-when="crt"><input type="checkbox" data-p="crtRgbShift" /> RGB 色散</label>
         </div>
       </details>
 
@@ -410,6 +505,18 @@
           <div class="field"><label>文件名模板</label>
             <input type="text" data-p="nameTpl" class="txt" spellcheck="false" /></div>
           <div class="hint tiny">可用变量：{name} {W} {H} {n} {i}</div>
+
+          <div class="field" style="margin-top:4px"><label>额外导出</label>
+            <div class="row two">
+              <button class="btn tiny" id="btn-export-ascii">字符画 TXT</button>
+              <button class="btn tiny" id="btn-export-csv">像素 CSV</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>字符集 <span class="tiny-note">从暗到亮</span></label>
+            <input type="text" id="ascii-chars" class="txt" spellcheck="false"
+                   value="@%#*+=-:. " />
+          </div>
         </div>
       </details>
 
@@ -445,6 +552,8 @@
 <script src="js/core/dither.js"></script>
 <script src="js/core/editor.js"></script>
 <script src="js/core/transform.js"></script>
+<script src="js/core/filters.js"></script>
+<script src="js/core/textout.js"></script>
 <script src="js/core/pipeline.js"></script>
 <script src="js/core/upscale.js"></script>
 <script src="js/core/exporter.js"></script>
@@ -456,9 +565,12 @@
 <script src="js/ui/preview.js"></script>
 <script src="js/ui/editor-ui.js"></script>
 <script src="js/ui/transform-ui.js"></script>
+<script src="js/ui/layers-ui.js"></script>
+<script src="js/ui/onion.js"></script>
 <script src="js/ui/actions.js"></script>
 <script src="js/ui/updater-ui.js"></script>
 <script src="js/ui/announce.js"></script>
+<script src="js/pwa.js"></script>
 <script src="js/boot.js"></script>
 </body>
 </html>

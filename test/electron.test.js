@@ -259,8 +259,8 @@ for (const e of fileEntries) {
 ok('全部 ' + fileEntries.length + ' 个文件可解压且 CRC 正确',
   verifyFail.length === 0 && verified === fileEntries.length,
   verifyFail.slice(0, 3).join(' | '));
-ok('文件条目数合理（77 条目 = 64 文件 + 13 目录）',
-  fileEntries.length === 64 && zip.entries.length === 77,
+ok('文件条目数合理（85 条目 = 72 文件 + 13 目录）',
+  fileEntries.length === 72 && zip.entries.length === 85,
   fileEntries.length + ' 文件 / ' + zip.entries.length + ' 条目');
 ok('包含 v2.00 的编辑器模块',
   names.has('resources/app/js/core/editor.js'));

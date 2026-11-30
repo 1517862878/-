@@ -7,6 +7,7 @@
   var currentId = null;
   var renderToken = 0;
   var lastRenderInfo = null;
+  var lastGridRef = null;
 
   /* ------------------ 导入 ------------------ */
   var gate = null;
@@ -109,6 +110,14 @@
 
       /* 同步编辑器网格与取色基准 */
       if (PX.editorUI) PX.editorUI.syncGrid(grid);
+      if (PX.layersUI) PX.layersUI.render();
+      /* 洋葱皮：把原图缩到网格尺寸作为叠加素材 */
+      if (PX.onion && PX.onion.isEnabled()) {
+        PX.onion.resize(grid.width, grid.height);
+        PX.onion.syncSource(item, grid.width, grid.height);
+      }
+
+      lastGridRef = grid;
 
       var out = document.getElementById('info-out');
       if (out) out.textContent = '网格 ' + grid.width + ' × ' + grid.height +
@@ -197,6 +206,40 @@
       PX.saveBlob(blob, '像素参数_' + PX.fmt.timestamp() + '.json');
       PX.toast('参数已导出', 'ok');
     });
+
+    /* 字符画导出 */
+    var asciiBtn = document.getElementById('btn-export-ascii');
+    if (asciiBtn) asciiBtn.addEventListener('click', function () {
+      var it = currentItem();
+      if (!it) { PX.toast('请先选择一张图片', 'err'); return; }
+      var grid = PX.pipeline.run(it, PX.params.get(), true);
+      var chars = document.getElementById('ascii-chars');
+      var text = PX.textout.toAscii(grid, {
+        chars: (chars && chars.value) || PX.textout.DEFAULT_CHARS
+      });
+      var base = PX.fmt.safeName(it.display || it.name);
+      PX.saveBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }),
+        base + '_' + grid.width + 'x' + grid.height + '.txt');
+      PX.toast('字符画已导出（' + grid.width + '×' + grid.height + '）', 'ok');
+    });
+
+    /* 像素 CSV 导出 */
+    var csvBtn = document.getElementById('btn-export-csv');
+    if (csvBtn) csvBtn.addEventListener('click', function () {
+      var it = currentItem();
+      if (!it) { PX.toast('请先选择一张图片', 'err'); return; }
+      var grid = PX.pipeline.run(it, PX.params.get(), true);
+      var px = grid.width * grid.height;
+      if (px > 262144) {
+        if (!confirm('这张图有 ' + px + ' 个像素，CSV 会很大（约 ' +
+          Math.round(px * 22 / 1048576) + ' MB）。继续？')) return;
+      }
+      var text = PX.textout.toCSV(grid);
+      var base = PX.fmt.safeName(it.display || it.name);
+      PX.saveBlob(new Blob([text], { type: 'text/csv;charset=utf-8' }),
+        base + '_' + grid.width + 'x' + grid.height + '.csv');
+      PX.toast('像素数据已导出', 'ok');
+    });
     document.getElementById('btn-load-preset').addEventListener('click', function () {
       filePreset.value = '';
       filePreset.click();
@@ -265,6 +308,16 @@
     /* 裁剪、旋转、调色板导入导出 */
     if (PX.transformUI) PX.transformUI.init();
 
+    /* 图层面板 */
+    if (PX.layersUI) {
+      PX.layersUI.init({
+        onChange: function () { scheduleRender(true); }
+      });
+    }
+
+    /* 洋葱皮对比 */
+    if (PX.onion) PX.onion.init();
+
     PX.dropzone.init(addFiles);
 
     PX.params.onChange(function () {
@@ -293,7 +346,8 @@
     currentItem: currentItem,
     addFiles: addFiles,
     scheduleRender: scheduleRender,
-    doRender: doRender
+    doRender: doRender,
+    lastGrid: function () { return lastGridRef; }
   };
 
   if (document.readyState === 'loading') {

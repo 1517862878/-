@@ -51,7 +51,7 @@ console.log('       <script> 标签 ' + scripts.length + ' 个，外部引用 ' 
   ' 个，外部 CSS ' + links.length + ' 个');
 ok('没有外部脚本引用', external.length === 0, external.length);
 ok('没有外部 CSS 引用', links.length === 0, links.length);
-ok('含 30 段内联脚本注释', (htmlSrc.match(/===== (js|data)\//g) || []).length === 30,
+ok('含 35 段内联脚本注释', (htmlSrc.match(/===== (js|data)\//g) || []).length === 35,
   (htmlSrc.match(/===== (js|data)\//g) || []).length);
 ok('没有 src="js/" 残留', !/src="js\//.test(htmlSrc));
 ok('没有 href="css/" 残留', !/href="css\//.test(htmlSrc));
@@ -131,7 +131,7 @@ ok('PX.zip 可用', !!(PX && PX.zip));
 
 /* ---------- 启动后 DOM ---------- */
 console.log('\n[3] 启动后 DOM 状态');
-ok('参数控件 38 个', doc.querySelectorAll('[data-p]').length === 38,
+ok('参数控件 50 个', doc.querySelectorAll('[data-p]').length === 50,
   doc.querySelectorAll('[data-p]').length);
 ok('预设按钮 6 个', doc.querySelectorAll('[data-preset]').length === 6,
   doc.querySelectorAll('[data-preset]').length);
