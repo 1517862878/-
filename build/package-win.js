@@ -115,19 +115,31 @@ function buildZip(dir, outPath) {
 
   for (const e of entries) {
     const nameBuf = Buffer.from(e.rel, 'utf8');
-    const data = e.dir ? Buffer.alloc(0) : fs.readFileSync(e.full);
-    const crc = e.dir ? 0 : crc32(data);
+    const raw = e.dir ? Buffer.alloc(0) : fs.readFileSync(e.full);
+    const crc = e.dir ? 0 : crc32(raw);
+
+    /* deflate 压缩：Electron 主程序 239MB → 106MB，值得压 */
+    let data = raw;
+    let method = 0;
+    if (!e.dir && raw.length > 4096) {
+      const packed = zlib.deflateRawSync(raw, { level: 6 });
+      /* 只有真的变小才用压缩结果 */
+      if (packed.length < raw.length * 0.97) {
+        data = packed;
+        method = 8;
+      }
+    }
 
     const lh = Buffer.alloc(30);
     lh.writeUInt32LE(0x04034b50, 0);
     lh.writeUInt16LE(20, 4);
     lh.writeUInt16LE(0x0800, 6);          // UTF-8 文件名
-    lh.writeUInt16LE(0, 8);               // store
+    lh.writeUInt16LE(method, 8);
     lh.writeUInt16LE(dt.time, 10);
     lh.writeUInt16LE(dt.date, 12);
     lh.writeUInt32LE(crc, 14);
-    lh.writeUInt32LE(data.length, 18);
-    lh.writeUInt32LE(data.length, 22);
+    lh.writeUInt32LE(data.length, 18);    // compressed size
+    lh.writeUInt32LE(raw.length, 22);     // uncompressed size
     lh.writeUInt16LE(nameBuf.length, 26);
     lh.writeUInt16LE(0, 28);
     const localOffset = offset;
@@ -139,12 +151,12 @@ function buildZip(dir, outPath) {
     ch.writeUInt16LE(20, 4);
     ch.writeUInt16LE(20, 6);
     ch.writeUInt16LE(0x0800, 8);
-    ch.writeUInt16LE(0, 10);
+    ch.writeUInt16LE(method, 10);
     ch.writeUInt16LE(dt.time, 12);
     ch.writeUInt16LE(dt.date, 14);
     ch.writeUInt32LE(crc, 16);
     ch.writeUInt32LE(data.length, 20);
-    ch.writeUInt32LE(data.length, 24);
+    ch.writeUInt32LE(raw.length, 24);
     ch.writeUInt16LE(nameBuf.length, 28);
     ch.writeUInt32LE(e.dir ? 0x10 : 0, 38);   // 目录属性
     ch.writeUInt32LE(localOffset, 42);

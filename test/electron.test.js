@@ -40,7 +40,10 @@ const zipPath = path.join(DIST, zips[0]);
 
 console.log('\n[1] 发行包: ' + zips[0]);
 const size = fs.statSync(zipPath).size;
-ok('文件存在且 > 200MB', size > 200 * 1048576, (size / 1048576).toFixed(1) + ' MB');
+ok('文件存在且体积合理', size > 100 * 1048576 && size < 200 * 1048576,
+  (size / 1048576).toFixed(1) + ' MB');
+ok('已启用 deflate 压缩（显著小于解压后 271MB）', size < 160 * 1048576,
+  (size / 1048576).toFixed(1) + ' MB');
 
 /* ---------- 解析 ZIP ---------- */
 function readZipEntries(file) {
@@ -90,8 +93,26 @@ for (const e of zip.entries) {
 ok('文件名 UTF-8 无乱码', utf8Clean);
 ok('中文文件名正常（主程序）', hasChinese);
 
-/* 全部 store 模式（我们自己实现的 ZIP 不压缩） */
-ok('全部为 store 模式', zip.entries.every(e => e.method === 0));
+/* 压缩方式：二进制走 deflate，已压缩/过小的走 store */
+const deflated = zip.entries.filter(e => e.method === 8);
+const stored = zip.entries.filter(e => e.method === 0);
+ok('存在 deflate 压缩条目', deflated.length > 0, deflated.length + ' 个');
+ok('压缩条目占比合理', deflated.length >= 20 && stored.length >= 20,
+  deflated.length + ' deflate / ' + stored.length + ' store');
+ok('无未知压缩方法', zip.entries.every(e => e.method === 0 || e.method === 8));
+/* deflate 条目压缩后必须更小 */
+const badDeflate = deflated.filter(e => e.csize >= e.usize);
+ok('所有 deflate 条目确实变小', badDeflate.length === 0,
+  badDeflate.map(e => e.name).slice(0, 3).join(','));
+/* 主程序体积必须被压下来 */
+const exeEntry = zip.entries.find(e => e.name === '像素工坊.exe');
+ok('主程序被 deflate 压缩', exeEntry && exeEntry.method === 8,
+  exeEntry ? 'method=' + exeEntry.method : '未找到');
+if (exeEntry) {
+  ok('主程序压缩率 > 40%',
+    (1 - exeEntry.csize / exeEntry.usize) > 0.4,
+    ((1 - exeEntry.csize / exeEntry.usize) * 100).toFixed(0) + '%');
+}
 
 /* ---------- 必需文件清单 ---------- */
 console.log('\n[2] 必需文件');
@@ -164,7 +185,7 @@ ok('应用文件与源码逐字节一致 (' + matchCount + '/' + CHECK_FILES.len
 
 /* ---------- 包内容正确性 ---------- */
 console.log('\n[5] 配置正确性');
-/* 从 ZIP 里取出 package.json 校验 */
+/* 从 ZIP 里取出文件内容（必须处理 deflate 解压） */
 function extract(name) {
   const e = zip.entries.find(x => x.name === name);
   if (!e) return null;
@@ -172,14 +193,65 @@ function extract(name) {
   const nlen = zip.buf.readUInt16LE(lh + 26);
   const elen = zip.buf.readUInt16LE(lh + 28);
   const start = lh + 30 + nlen + elen;
-  return zip.buf.slice(start, start + e.usize);
+  const raw = zip.buf.slice(start, start + e.csize);
+  if (e.method === 0) return raw;
+  if (e.method === 8) {
+    try {
+      return zlib.inflateRawSync(raw);
+    } catch (err) {
+      return null;
+    }
+  }
+  return null;
+}
+/* 取出后校验长度与 CRC，确认解压无误 */
+function extractVerified(name) {
+  const e = zip.entries.find(x => x.name === name);
+  if (!e) return { ok: false, why: '条目不存在' };
+  const data = extract(name);
+  if (!data) return { ok: false, why: '解压失败' };
+  if (data.length !== e.usize) {
+    return { ok: false, why: `长度不符 ${data.length} vs ${e.usize}` };
+  }
+  if (crc32buf(data) !== e.crc) return { ok: false, why: 'CRC 不符' };
+  return { ok: true, data };
 }
 
-const pkgBuf = extract('resources/app/package.json');
-ok('能取出 package.json', !!pkgBuf);
-if (pkgBuf) {
+function crc32buf(data) {
+  const T = (() => {
+    const t = new Int32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c;
+    }
+    return t;
+  })();
+  let c = -1;
+  for (let i = 0; i < data.length; i++) c = (c >>> 8) ^ T[(c ^ data[i]) & 0xFF];
+  return (c ^ -1) >>> 0;
+}
+
+/* 全量解压校验：每个文件都能解出且 CRC 正确 */
+const fileEntries = zip.entries.filter(e => !e.name.endsWith('/'));
+let verified = 0, verifyFail = [];
+for (const e of fileEntries) {
+  const r = extractVerified(e.name);
+  if (r.ok) verified++;
+  else verifyFail.push(e.name + ' (' + r.why + ')');
+}
+ok('全部 ' + fileEntries.length + ' 个文件可解压且 CRC 正确',
+  verifyFail.length === 0 && verified === fileEntries.length,
+  verifyFail.slice(0, 3).join(' | '));
+ok('文件条目数合理（68 条目 = 55 文件 + 13 目录）',
+  fileEntries.length === 55 && zip.entries.length === 68,
+  fileEntries.length + ' 文件 / ' + zip.entries.length + ' 条目');
+
+const pkgBuf = extractVerified('resources/app/package.json');
+ok('能取出并解压 package.json', pkgBuf.ok, pkgBuf.why);
+if (pkgBuf.ok) {
   let pkg = null;
-  try { pkg = JSON.parse(pkgBuf.toString('utf8')); } catch (e) {}
+  try { pkg = JSON.parse(pkgBuf.data.toString('utf8')); } catch (e) {}
   ok('package.json 是有效 JSON', !!pkg);
   if (pkg) {
     ok('main 指向 main.js', pkg.main === 'main.js', pkg.main);
@@ -188,11 +260,11 @@ if (pkgBuf) {
   }
 }
 
-/* main.js 关键逻辑存在 */
-const mainBuf = extract('resources/app/main.js');
-ok('能取出 main.js', !!mainBuf);
-if (mainBuf) {
-  const m = mainBuf.toString('utf8');
+/* main.js 关键逻辑存在（需先解压） */
+const mainBuf = extractVerified('resources/app/main.js');
+ok('能取出并解压 main.js', mainBuf.ok, mainBuf.why);
+if (mainBuf.ok) {
+  const m = mainBuf.data.toString('utf8');
   ok('有 BrowserWindow 创建', /new BrowserWindow/.test(m));
   ok('有 contextIsolation（安全）', /contextIsolation:\s*true/.test(m));
   ok('有 nodeIntegration 关闭（安全）', /nodeIntegration:\s*false/.test(m));
@@ -201,26 +273,24 @@ if (mainBuf) {
 }
 
 /* 图标有效 */
-const icoBuf = extract('resources/app/build/icons/icon.ico');
-ok('图标文件存在', !!icoBuf);
-if (icoBuf) {
+const icoBuf = extractVerified('resources/app/build/icons/icon.ico');
+ok('图标文件存在并解压成功', icoBuf.ok, icoBuf.why);
+if (icoBuf.ok) {
+  const ico = icoBuf.data;
   ok('图标是有效 ICO（魔数 00 00 01 00）',
-    icoBuf[0] === 0 && icoBuf[1] === 0 && icoBuf[2] === 1 && icoBuf[3] === 0,
-    [...icoBuf.slice(0, 4)].join(','));
-  ok('图标包含多尺寸', icoBuf.readUInt16LE(4) >= 3, icoBuf.readUInt16LE(4) + ' 个');
+    ico[0] === 0 && ico[1] === 0 && ico[2] === 1 && ico[3] === 0,
+    [...ico.slice(0, 4)].join(','));
+  ok('图标包含多尺寸', ico.readUInt16LE(4) >= 3, ico.readUInt16LE(4) + ' 个');
 }
 
 /* exe 是有效 PE 文件 */
-const exeBuf = (() => {
-  const e = zip.entries.find(x => x.name === '像素工坊.exe');
-  const lh = e.lho;
-  const nlen = zip.buf.readUInt16LE(lh + 26);
-  const elen = zip.buf.readUInt16LE(lh + 28);
-  const start = lh + 30 + nlen + elen;
-  return zip.buf.slice(start, start + 2048);
-})();
-ok('主程序是有效 PE 文件（MZ）', exeBuf[0] === 0x4d && exeBuf[1] === 0x5a,
-  String.fromCharCode(exeBuf[0], exeBuf[1]));
+const exeRes = extractVerified('像素工坊.exe');
+ok('主程序解压成功（239MB）', exeRes.ok, exeRes.why);
+if (exeRes.ok) {
+  ok('主程序是有效 PE 文件（MZ）',
+    exeRes.data[0] === 0x4d && exeRes.data[1] === 0x5a,
+    String.fromCharCode(exeRes.data[0], exeRes.data[1]));
+}
 
 /* ---------- Electron 运行时解析 main.js ---------- */
 console.log('\n[6] Electron 运行时校验');
