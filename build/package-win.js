@@ -53,6 +53,7 @@ const APP_FILES = [
   'css',
   'js',
   'data',
+  'fonts',
   '启动说明.txt',
   'build/icons'
 ];

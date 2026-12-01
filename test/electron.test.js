@@ -259,9 +259,12 @@ for (const e of fileEntries) {
 ok('全部 ' + fileEntries.length + ' 个文件可解压且 CRC 正确',
   verifyFail.length === 0 && verified === fileEntries.length,
   verifyFail.slice(0, 3).join(' | '));
-ok('文件条目数合理（86 条目 = 73 文件 + 13 目录）',
-  fileEntries.length === 73 && zip.entries.length === 86,
+ok('文件条目数合理（90 条目 = 76 文件 + 14 目录）',
+  fileEntries.length === 76 && zip.entries.length === 90,
   fileEntries.length + ' 文件 / ' + zip.entries.length + ' 条目');
+ok('包含像素字体文件',
+  names.has('resources/app/fonts/pixel-12px.woff2') &&
+  names.has('resources/app/fonts/pixel-10px.woff2'));
 ok('包含 v2.00 的编辑器模块',
   names.has('resources/app/js/core/editor.js'));
 ok('包含 v2.00 的变换模块',

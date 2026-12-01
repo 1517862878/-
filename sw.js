@@ -48,6 +48,8 @@ const ASSETS = [
   './js/ui/onboarding.js',
   './js/pwa.js',
   './js/boot.js',
+  './fonts/pixel-12px.woff2',
+  './fonts/pixel-10px.woff2',
   './manifest.json'
 ];
 

@@ -16,7 +16,7 @@
   'use strict';
 
   /* 当前版本 —— 应用内显示与更新判断都以此为准 */
-  PX.APP_VERSION = '3.04';
+  PX.APP_VERSION = '3.05';
 
   /* 变更条目类型 → 显示文案与配色 */
   PX.ITEM_TYPES = {
@@ -27,6 +27,18 @@
   };
 
   PX.RELEASES = [
+    {
+      version: '3.05',
+      date: '2026-12-01',
+      title: '像素字体',
+      items: [
+        { type: 'new', text: '全站改用像素字体（Fusion Pixel Font），界面文字变成复古像素风格' },
+        { type: 'improve', text: '正文与说明文字按像素栅格重新排版，字号统一为 10/12/24 像素整数倍，任意缩放都不糊' },
+        { type: 'improve', text: '像素字体没有粗体，自动取消所有加粗字重，避免文字糊成一团' },
+        { type: 'fix', text: '修复窄屏下预览工具栏溢出、压住右侧面板的问题' },
+        { type: 'fix', text: '图片与图层图标换成像素符号，避免出现字体不支持的方块' }
+      ]
+    },
     {
       version: '3.04',
       date: '2026-12-01',

@@ -129,7 +129,7 @@
         + (l.visible ? '◉' : '○') + '</button>'
         + '<button class="layer-btn' + (l.locked ? ' on warn' : '') + '" data-act="lock" '
         + 'title="' + (l.locked ? '解锁' : '锁定') + '">'
-        + (l.locked ? '🔒' : '🔓') + '</button>'
+        + (l.locked ? '▣' : '□') + '</button>'
         + '<span class="layer-name">' + esc(l.name) + '</span>'
         + '<span class="layer-op">'
         + '<input type="range" min="0" max="100" value="'

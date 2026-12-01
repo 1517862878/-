@@ -3,3 +3,4 @@ cache/
 stage/
 probe/
 *.txt
+.fontcache/

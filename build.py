@@ -24,6 +24,28 @@ def read(path):
         return f.read()
 
 
+def inline_fonts(css, css_dir):
+    """把 CSS 里的 url(...woff2) 换成 base64 data URI
+
+    单文件发行版必须自带字体，否则会退回系统字体、丢掉像素风格。
+    """
+    import base64
+
+    def repl(m):
+        url = m.group(2).strip().strip('\'"')
+        if url.startswith('data:'):
+            return m.group(0)
+        path = os.path.normpath(os.path.join(ROOT, css_dir, url))
+        if not os.path.isfile(path):
+            print('提示: 找不到字体 %s，跳过内联' % url)
+            return m.group(0)
+        with open(path, 'rb') as f:
+            b64 = base64.b64encode(f.read()).decode('ascii')
+        return 'url("data:font/woff2;base64,%s")' % b64
+
+    return re.sub(r'(url\()([^)]*?)(\))', repl, css)
+
+
 def main():
     version = '1.00'
     args = sys.argv[1:]
@@ -50,6 +72,8 @@ def main():
         css = read(os.path.join(ROOT, href))
         # 防御：CSS 里不能出现 </style>
         css = css.replace('</style', '<\\/style')
+        # 字体文件内联成 data URI，保证单文件版也能显示像素字体
+        css = inline_fonts(css, os.path.dirname(href))
         return '<style>\n/* ===== ' + href + ' ===== */\n' + css + '\n</style>'
 
     html, n_css = re.subn(
