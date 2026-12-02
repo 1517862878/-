@@ -20,6 +20,7 @@
   </div>
   <div class="topbar-right">
     <button id="btn-announce" class="btn version-btn" title="更新公告"></button>
+    <button id="btn-card" class="btn">卡牌编辑</button>
     <button id="btn-add-folder" class="btn">＋ 添加文件夹</button>
     <button id="btn-clear" class="btn ghost">清空列表</button>
     <span class="sep"></span>
@@ -575,6 +576,36 @@
   </div>
 </div>
 
+<!-- ============ 卡牌编辑工作台 ============ -->
+<div id="card-studio" class="cstu" role="dialog" aria-modal="true" aria-labelledby="cstu-title" hidden>
+  <div class="cstu-shell">
+    <header class="cstu-head">
+      <h2 id="cstu-title">卡牌编辑</h2>
+      <div class="cstu-tabs" id="cstu-cards"></div>
+      <div class="cstu-top-actions">
+        <button id="cstu-region" class="btn tiny ghost" title="在卡牌上框选一块区域做局部调色">＋ 框选调色</button>
+        <button id="cstu-reset" class="btn tiny ghost">重置此卡</button>
+        <button id="cstu-export" class="btn accent tiny">导出 PNG</button>
+        <button id="cstu-close" class="cstu-x" title="关闭">×</button>
+      </div>
+    </header>
+    <div class="cstu-body">
+      <aside class="cstu-side">
+        <p class="cstu-side-hint">点一个槽位<br />在右侧编辑<br />拖动画面可挪动图片</p>
+        <div class="cstu-slots" id="cstu-slots"></div>
+      </aside>
+      <div class="cstu-stage" id="cstu-stage">
+        <div class="cstu-canvas">
+          <canvas id="cstu-base" width="627" height="940"></canvas>
+          <canvas id="cstu-over" width="627" height="940"></canvas>
+        </div>
+      </div>
+      <aside class="cstu-props" id="cstu-props"></aside>
+    </div>
+  </div>
+</div>
+<input type="file" id="cstu-file" accept="image/*" hidden />
+
 <!-- ===== 脚本装载顺序（file:// 下必须用经典 script） ===== -->
 <script src="js/util/crc32.js"></script>
 <script src="js/util/color.js"></script>
@@ -582,6 +613,8 @@
 <script src="js/util/debounce.js"></script>
 <script src="data/palettes.js"></script>
 <script src="data/releases.js"></script>
+<script src="data/cards.js"></script>
+<script src="data/card-art.js"></script>
 <script src="js/io/decode.js"></script>
 <script src="js/io/download.js"></script>
 <script src="js/core/resample.js"></script>
@@ -611,6 +644,7 @@
 <script src="js/ui/announce.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/ui/onboarding.js"></script>
+<script src="js/ui/card-studio.js"></script>
 <script src="js/boot.js"></script>
 </body>
 </html>

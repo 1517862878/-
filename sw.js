@@ -6,7 +6,7 @@
    =========================================================== */
 'use strict';
 
-const CACHE = 'pixelizer-v3.04';
+const CACHE = 'pixelizer-v3.50';
 
 const ASSETS = [
   './',
@@ -14,6 +14,8 @@ const ASSETS = [
   './css/app.css',
   './data/palettes.js',
   './data/releases.js',
+  './data/cards.js',
+  './data/card-art.js',
   './js/util/crc32.js',
   './js/util/color.js',
   './js/util/format.js',
@@ -46,6 +48,7 @@ const ASSETS = [
   './js/ui/updater-ui.js',
   './js/ui/announce.js',
   './js/ui/onboarding.js',
+  './js/ui/card-studio.js',
   './js/pwa.js',
   './js/boot.js',
   './fonts/pixel-12px.woff2',

@@ -259,8 +259,8 @@ for (const e of fileEntries) {
 ok('全部 ' + fileEntries.length + ' 个文件可解压且 CRC 正确',
   verifyFail.length === 0 && verified === fileEntries.length,
   verifyFail.slice(0, 3).join(' | '));
-ok('文件条目数合理（90 条目 = 76 文件 + 14 目录）',
-  fileEntries.length === 76 && zip.entries.length === 90,
+ok('文件条目数合理（93 条目 = 79 文件 + 14 目录）',
+  fileEntries.length === 79 && zip.entries.length === 93,
   fileEntries.length + ' 文件 / ' + zip.entries.length + ' 条目');
 ok('包含像素字体文件',
   names.has('resources/app/fonts/pixel-12px.woff2') &&

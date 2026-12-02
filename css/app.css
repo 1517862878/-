@@ -1692,3 +1692,307 @@ body.simple-mode #adv-entry { display: block; }
 .grp > summary::before {
   font-family: "Pixel10", "Microsoft YaHei", system-ui, sans-serif;
 }
+
+/* ==================================================================
+   卡牌编辑工作台
+   ================================================================== */
+.cstu {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(5, 7, 11, 0.76);
+  backdrop-filter: blur(3px);
+}
+.cstu[hidden] {
+  display: none !important;
+}
+.cstu-shell {
+  width: min(1460px, 100%);
+  height: min(940px, 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.cstu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--line);
+}
+.cstu-head h2 {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  color: var(--txt);
+}
+.cstu-tabs {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.cstu-tab {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 10px;
+  color: var(--txt-dim);
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cstu-tab:hover {
+  color: var(--txt);
+  border-color: var(--accent);
+}
+.cstu-tab.on {
+  color: #0d1a15;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.cstu-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.cstu-x {
+  width: 26px;
+  height: 26px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--txt-dim);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cstu-x:hover {
+  color: var(--txt);
+  border-color: var(--line-2);
+}
+.cstu-body {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr) 302px;
+  min-height: 0;
+}
+.cstu-side {
+  padding: 10px;
+  overflow: auto;
+  border-right: 1px solid var(--line);
+}
+.cstu-side-hint {
+  margin: 0 0 10px;
+  font-size: 10px;
+  line-height: 1.7;
+  color: var(--txt-dim-2);
+}
+.cstu-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cstu-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 10px;
+  color: var(--txt-dim);
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cstu-slot:hover {
+  color: var(--txt);
+  border-color: var(--line-2);
+}
+.cstu-slot.on {
+  color: var(--txt);
+  border-color: var(--accent);
+  background: rgba(53, 161, 124, 0.16);
+}
+.cstu-slot b {
+  width: 14px;
+  font-size: 10px;
+  color: var(--accent);
+  text-align: center;
+  flex: 0 0 auto;
+}
+.cstu-slot span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cstu-slot i {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--txt-dim-2);
+  flex: 0 0 auto;
+  max-width: 62px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cstu-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #1b2029 0%, #10131a 70%);
+}
+.cstu-canvas {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 627 / 940;
+  max-width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+  touch-action: none;
+}
+.cstu-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#cstu-over {
+  cursor: crosshair;
+}
+.cstu-props {
+  padding: 10px 12px 18px;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+}
+.cstu-props-head h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--txt);
+}
+.cstu-tip {
+  margin: 0 0 10px;
+  font-size: 10px;
+  line-height: 1.7;
+  color: var(--txt-dim-2);
+}
+.cstu-sub {
+  margin: 14px 0 6px;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: var(--accent);
+}
+.cstu-field {
+  margin-bottom: 8px;
+}
+.cstu-field > label {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10px;
+  color: var(--txt-dim-2);
+}
+.cstu-field input[type="text"],
+.cstu-field textarea,
+.cstu-field select {
+  width: 100%;
+  font-size: 12px;
+}
+.cstu-field textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+.cstu-field input[type="color"] {
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  background: var(--bg-3);
+}
+.cstu-range {
+  margin-bottom: 8px;
+}
+.cstu-range-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--txt-dim-2);
+  margin-bottom: 2px;
+}
+.cstu-range-top b {
+  color: var(--txt);
+  font-weight: 400;
+}
+.cstu-range input[type="range"] {
+  width: 100%;
+}
+.cstu-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 10px;
+}
+.cstu-chip {
+  min-width: 26px;
+  height: 24px;
+  padding: 0 5px;
+  font-size: 12px;
+  color: var(--txt);
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.cstu-chip:hover {
+  border-color: var(--accent);
+  color: #9de8c6;
+}
+.btn.danger {
+  color: #ffb4b4;
+  border-color: rgba(255, 107, 107, 0.42);
+}
+.btn.danger:hover {
+  color: #fff;
+  background: rgba(255, 107, 107, 0.18);
+}
+body.cstu-open {
+  overflow: hidden;
+}
+
+@media (max-width: 1180px) {
+  .cstu-body {
+    grid-template-columns: 168px minmax(0, 1fr) 264px;
+  }
+}
+@media (max-width: 960px) {
+  .cstu-body {
+    grid-template-columns: 148px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .cstu-props {
+    grid-column: 1 / -1;
+    max-height: 210px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
