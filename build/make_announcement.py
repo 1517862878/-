@@ -258,6 +258,10 @@ def render_release_body(rel):
 
 
 def main():
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
     app_version, releases = parse_releases()
 
     if not releases:

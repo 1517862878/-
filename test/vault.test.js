@@ -191,7 +191,7 @@ const studioSrc = fs.readFileSync(path.join(ROOT, 'js/ui/card-studio.js'), 'utf8
 ok('插画槽接了仓库取图（pickVault）',
   /pickImage\(function \(src\) \{ a\.src = src;[\s\S]{0,220}?pickVault\(/.test(studioSrc));
 ok('图标位接了仓库取图（pickVault）',
-  /pickImage\(function \(src\) \{ ic\.src = src;[\s\S]{0,220}?pickVault\(/.test(studioSrc));
+  /pickVault\(function \(src\) \{ ic\.src = src;[\s\S]{0,320}?touch\(\)/.test(studioSrc));
 ok('仓库取图按钮文案可见', studioSrc.indexOf('从仓库选图') >= 0);
 
 /* ---------------- H. 源码约束 ---------------- */

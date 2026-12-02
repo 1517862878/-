@@ -134,6 +134,10 @@ def subset(src_woff2, dst_woff2, chars):
 
 
 def main():
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
     offline = '--offline' in sys.argv
     chars = collect_chars()
     log('应用实际字符：%d 个' % len(chars))

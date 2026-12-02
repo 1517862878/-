@@ -6,7 +6,7 @@
    =========================================================== */
 'use strict';
 
-const CACHE = 'pixelizer-v3.60';
+const CACHE = 'pixelizer-v3.61';
 
 const ASSETS = [
   './',

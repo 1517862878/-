@@ -66,10 +66,10 @@ ok('PX.CARD_DESIGN 存在', !!PX.CARD_DESIGN, typeof PX.CARD_DESIGN);
 ok('设计画布 627x940', PX.CARD_DESIGN && PX.CARD_DESIGN.w === 627 && PX.CARD_DESIGN.h === 940,
   PX.CARD_DESIGN && (PX.CARD_DESIGN.w + 'x' + PX.CARD_DESIGN.h));
 ok('PX.CARDS 是数组', Array.isArray(PX.CARDS), typeof PX.CARDS);
-ok('内置三张卡框', PX.CARDS.length === 3, PX.CARDS.length);
+ok('内置四张卡框', PX.CARDS.length === 4, PX.CARDS.length);
 
 const NEED_IDS = ['art', 'body', 'name', 'i1', 'i2', 'i3'];
-const SHAPES = { a: 'arch', c: 'circle', d: 'hex' };
+const SHAPES = { a: 'arch', c: 'circle', d: 'hex', e: 'arch' };
 let tplBad = null;
 PX.CARDS.forEach(function (card) {
   if (tplBad) return;
@@ -89,7 +89,7 @@ PX.CARDS.forEach(function (card) {
     if (s.type === 'text' && (!s.size || !s.color)) tplBad = card.id + '/' + s.id + ' 缺字号或颜色';
   });
 });
-ok('模板结构完整（三卡 × 六槽，坐标在画布内）', !tplBad, tplBad);
+ok('模板结构完整（四卡 × 六槽，坐标在画布内）', !tplBad, tplBad);
 
 ok('槽位含插画开口', PX.CARDS.every(function (c) {
   return c.slots.some(function (s) { return s.type === 'art'; });
@@ -111,7 +111,7 @@ PX.CARDS.forEach(function (c) {
   else if (d.indexOf('data:image/webp;base64,') !== 0) artBad = c.art + ' 不是内嵌 WEBP';
   else if (d.length < 50000) artBad = c.art + ' 体积过小（可能打包失败）';
 });
-ok('三张卡框均已内嵌（data URI）', !artBad, artBad);
+ok('四张卡框均已内嵌（data URI）', !artBad, artBad);
 
 /* ---------------- C. 符号库 ---------------- */
 console.log('\n[C] 内置符号');
@@ -176,6 +176,9 @@ ok('文字槽结构完整（内容/字号/颜色）',
 ok('图标位结构完整（图/符号/色/变换）',
   typeof s.icons.i1.glyph === 'string' && !!s.icons.i1.color &&
   typeof s.icons.i1.scale === 'number', JSON.stringify(s.icons.i1));
+ok('图标位支持数值模式（mode/num 字段）',
+  (s.icons.i1.mode === 'glyph' || s.icons.i1.mode === 'num') &&
+  typeof s.icons.i1.num === 'number', JSON.stringify(s.icons.i1));
 
 /* 自愈：破坏状态后仍可读取 */
 const st = PX.cardStudio.getStore();

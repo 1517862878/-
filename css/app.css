@@ -1912,10 +1912,22 @@ body.simple-mode #adv-entry { display: block; }
 }
 .cstu-field input[type="text"],
 .cstu-field textarea,
-.cstu-field select {
+.cstu-field select,
+.cstu-field input[type="number"] {
   width: 100%;
   font-size: 12px;
+  font-family: "Pixel12", "Microsoft YaHei", system-ui, sans-serif;
 }
+.cstu-field input[type="number"] {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  background: var(--bg-3);
+  color: var(--txt);
+}
+.cstu-seg { margin: 0 0 8px; }
+.cstu-seg > button { height: 26px; padding: 0 14px; font-size: 10px; }
 .cstu-field textarea {
   resize: vertical;
   min-height: 64px;

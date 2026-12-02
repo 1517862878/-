@@ -24,15 +24,25 @@ const { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 
 /* Windows 上的 GNU tar（MSYS/Git Bash）会把 "E:\..." 里的冒号当成远程主机，
-   报 "Cannot connect to E: resolve failed"。--force-local 让它按本地路径解析。 */
-const TAR_FLAGS = process.platform === 'win32' ? ['--force-local'] : [];
+   报 "Cannot connect to E: resolve failed"。--force-local 让它按本地路径解析。
+   但 Windows 系统自带 bsdtar 不支持 --force-local，先探测一次再决定加不加。 */
+let SUPPORTS_FORCE_LOCAL = null;
 function tar(args) {
-  /* --force-local 之后 tar 会按字面量解析参数，反斜杠需要换成斜杠，
-     否则 "C:\Users\..." 会被当成带转义的怪文件名。 */
+  let flags = [];
+  if (process.platform === 'win32' && SUPPORTS_FORCE_LOCAL === null) {
+    try {
+      execFileSync('tar', ['--force-local', '--version'], { stdio: 'ignore' });
+      SUPPORTS_FORCE_LOCAL = true;
+    } catch (e) {
+      SUPPORTS_FORCE_LOCAL = false;
+    }
+  }
+  if (process.platform === 'win32' && SUPPORTS_FORCE_LOCAL) flags = ['--force-local'];
+  /* 路径里的反斜杠统一换成斜杠，避免被当成转义 */
   const argv = process.platform === 'win32'
     ? args.map(a => (typeof a === 'string' ? a.replace(/\\/g, '/') : a))
     : args;
-  return execFileSync('tar', TAR_FLAGS.concat(argv), { stdio: 'pipe' });
+  return execFileSync('tar', flags.concat(argv), { stdio: 'pipe' });
 }
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {

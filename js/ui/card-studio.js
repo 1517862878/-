@@ -73,7 +73,7 @@
           lh: s.lh, outline: false
         };
       } else if (s.type === 'icon') {
-        st.icons[s.id] = { src: '', glyph: '', color: '#f6ecd8', size: 0, scale: 1, dx: 0, dy: 0, rot: 0 };
+        st.icons[s.id] = { src: '', glyph: '', color: '#f6ecd8', size: 0, scale: 1, dx: 0, dy: 0, rot: 0, mode: 'glyph', num: 0 };
       }
     }
     st.art = { src: '', fit: 'cover', scale: 1, dx: 0, dy: 0, rot: 0, adj: { b: 0, c: 0, s: 100, h: 0 } };
@@ -192,6 +192,8 @@
 
   /* ---------------- 绘制 ---------------- */
 
+  /* 插画自适应镜框：cover 到窗口（含拖拽偏移后再画），
+     下方控件可选 contain/stretch；形状为拱/圆/六角时窗口即镜框。 */
   function drawFitted(ctx, img, r, st) {
     var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
     if (!iw || !ih) return;
@@ -297,6 +299,7 @@
     ctx.restore();
   }
 
+  /* 图标位渲染优先级：贴图 > 数值（创意字形）> 符号 */
   function drawIcon(ctx, slot, st) {
     var r = slot.rect;
     ctx.save();
@@ -305,6 +308,8 @@
     var img = imgOf(st.src);
     if (ready(img)) {
       drawFitted(ctx, img, r, { fit: 'contain', scale: st.scale, dx: st.dx, dy: st.dy, rot: st.rot, adj: null });
+    } else if (st.mode === 'num') {
+      drawNumBadge(ctx, r, st);
     } else if (st.glyph) {
       var size = st.size || Math.round(Math.min(r[2], r[3]) * 0.64);
       ctx.fillStyle = st.color || '#f6ecd8';
@@ -313,6 +318,32 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(st.glyph, r[0] + r[2] / 2 + (st.dx || 0), r[1] + r[3] / 2 + (st.dy || 0));
     }
+    ctx.restore();
+  }
+
+  /* 数值创意外观：描暗底 + 亮色数字 + 描边/投影，字号跟随窗口 */
+  function drawNumBadge(ctx, r, st) {
+    var n = st.num == null ? 0 : Math.round(st.num);
+    var s = st.size || Math.round(Math.min(r[2], r[3]) * 0.66);
+    var cx = r[0] + r[2] / 2 + (st.dx || 0);
+    var cy = r[1] + r[3] / 2 + (st.dy || 0);
+    var txt = (n >= 0 ? '+' : '') + n;
+    ctx.save();
+    if (typeof ctx.setLineDash === 'function') ctx.setLineDash([]);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // 暗色圆底，让数字在任何底图上都清晰
+    ctx.fillStyle = 'rgba(9,11,16,0.72)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r[2] * 0.34, r[3] * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '700 ' + s + 'px ' + FONT;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(9,11,16,0.9)';
+    ctx.lineWidth = Math.max(2, s * 0.08);
+    ctx.strokeText(txt, cx, cy);
+    ctx.fillStyle = st.color || '#f6ecd8';
+    ctx.fillText(txt, cx, cy);
     ctx.restore();
   }
 
@@ -637,30 +668,70 @@
     if (slot.type === 'icon') {
       var ic = st.icons[slot.id];
       el.props.appendChild(mk('h4', 'cstu-sub', slot.label));
-      el.props.appendChild(pickImage(function (src) { ic.src = src; ic.glyph = ''; touch(); }));
-      el.props.appendChild(pickVault(function (src) { ic.src = src; ic.glyph = ''; touch(); }));
-      el.props.appendChild(textRow('或填一个符号', ic.glyph, function (v) { ic.glyph = v.slice(0, 2); touch(); }, '剑 / ⚔ / 火'));
-      var chips = mk('div', 'cstu-chips');
-      for (var gi = 0; gi < PX.CARD_GLYPHS.length; gi++) {
-        var grp = PX.CARD_GLYPHS[gi];
-        for (var ii = 0; ii < grp.items.length; ii++) {
-          (function (ch) {
-            var c2 = mk('button', 'cstu-chip', ch);
-            c2.setAttribute('type', 'button');
-            c2.addEventListener('click', function () { ic.glyph = ch; ic.src = ''; touch(); renderProps(); });
-            chips.appendChild(c2);
-          })(grp.items[ii]);
+      el.props.appendChild(pickImage(function (src) { ic.src = src; ic.glyph = ''; ic.mode = 'glyph'; touch(); }));
+
+      /* 模式切换：贴图 / 符号 / 数值 */
+      el.props.appendChild(field('显示方式', (function () {
+        var seg = mk('div', 'seg cstu-seg');
+        [['glyph', '符号'], ['num', '数值']].forEach(function (it) {
+          var b = mk('button', (ic.mode === it[0] ? ' on' : ''), it[1]);
+          b.setAttribute('type', 'button');
+          b.setAttribute('data-icmode', it[0]);
+          b.addEventListener('click', function () {
+            ic.mode = it[0];
+            if (it[0] === 'num') { ic.src = ''; ic.glyph = ''; }
+            touch(); renderProps();
+          });
+          seg.appendChild(b);
+        });
+        return seg;
+      })()));
+      el.props.appendChild(pickVault(function (src) { ic.src = src; ic.glyph = ''; ic.mode = 'glyph'; touch(); }));
+
+      if (ic.mode === 'num') {
+        el.props.appendChild(field('数值（-100 ~ +100 整数）', (function () {
+          var inp = document.createElement('input');
+          inp.type = 'number';
+          inp.min = '-100';
+          inp.max = '100';
+          inp.step = '1';
+          inp.value = String(ic.num == null ? 0 : ic.num);
+          inp.className = 'cstu-num';
+          inp.addEventListener('input', function () {
+            var n = Math.round(Number(inp.value));
+            if (isNaN(n)) return;
+            ic.num = clamp(n, -100, 100);
+            inp.value = String(ic.num);
+            touch();
+          });
+          return inp;
+        })()));
+        el.props.appendChild(mk('p', 'cstu-tip', '只接受 -100 到 +100 的整数，超出自动截断；正数自动带 + 号。'));
+      } else {
+        el.props.appendChild(textRow('或填一个符号', ic.glyph, (function (v) { ic.glyph = v.slice(0, 2); ic.mode = 'glyph'; touch(); }), '剑 / ⚔ / 火'));
+        var chips = mk('div', 'cstu-chips');
+        for (var gi = 0; gi < PX.CARD_GLYPHS.length; gi++) {
+          var grp = PX.CARD_GLYPHS[gi];
+          for (var ii = 0; ii < grp.items.length; ii++) {
+            (function (ch) {
+              var c2 = mk('button', 'cstu-chip', ch);
+              c2.setAttribute('type', 'button');
+              c2.addEventListener('click', function () { ic.glyph = ch; ic.src = ''; ic.mode = 'glyph'; touch(); renderProps(); });
+              chips.appendChild(c2);
+            })(grp.items[ii]);
+          }
         }
+        el.props.appendChild(chips);
       }
-      el.props.appendChild(chips);
-      el.props.appendChild(colorRow('符号颜色', ic.color, function (v) { ic.color = v; touch(); }));
+
+      el.props.appendChild(colorRow('图标颜色', ic.color, function (v) { ic.color = v; touch(); }));
       el.props.appendChild(rangeRow('大小', ic.size || 60, 10, 200, 1, px, function (v) { ic.size = v; touch(); }));
       el.props.appendChild(rangeRow('左右', ic.dx, -80, 80, 1, px, function (v) { ic.dx = v; touch(); }));
       el.props.appendChild(rangeRow('上下', ic.dy, -80, 80, 1, px, function (v) { ic.dy = v; touch(); }));
       el.props.appendChild(rangeRow('旋转', ic.rot, -180, 180, 1, deg, function (v) { ic.rot = v; touch(); }));
       var cl = mk('button', 'btn tiny wide ghost', '清空这个图标位');
       cl.setAttribute('type', 'button');
-      cl.addEventListener('click', function () { ic.src = ''; ic.glyph = ''; touch(); renderProps(); });
+      cl.addEventListener('click', function () { ic.src = ''; ic.glyph = ''; ic.mode = 'glyph'; ic.num = 0; touch(); renderProps(); });
       el.props.appendChild(cl);
     }
   }
