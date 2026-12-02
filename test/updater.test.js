@@ -22,6 +22,18 @@ const vm = require('vm');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
+
+/* Windows 上的 GNU tar（MSYS/Git Bash）会把 "E:\..." 里的冒号当成远程主机，
+   报 "Cannot connect to E: resolve failed"。--force-local 让它按本地路径解析。 */
+const TAR_FLAGS = process.platform === 'win32' ? ['--force-local'] : [];
+function tar(args) {
+  /* --force-local 之后 tar 会按字面量解析参数，反斜杠需要换成斜杠，
+     否则 "C:\Users\..." 会被当成带转义的怪文件名。 */
+  const argv = process.platform === 'win32'
+    ? args.map(a => (typeof a === 'string' ? a.replace(/\\/g, '/') : a))
+    : args;
+  return execFileSync('tar', TAR_FLAGS.concat(argv), { stdio: 'pipe' });
+}
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  ✔ ' + name); }
@@ -76,7 +88,7 @@ function buildAppZip(destPath, marker, versionText) {
   const inner = path.join(stage, 'resources', 'app');
   mkApp(inner, marker, versionText);
   /* 用系统 tar 打包 */
-  execFileSync('tar', ['-cf', destPath, '-C', stage, 'resources'], { stdio: 'pipe' });
+  tar(['-cf', destPath, '-C', stage, 'resources']);
   fs.rmSync(stage, { recursive: true, force: true });
   return destPath;
 }
@@ -96,7 +108,43 @@ console.log('\n[C] SHA256 校验');
 /* 模拟 apply 内部逻辑（网络部分不测，其余真实执行） */
 function extractZip(zip, dest) {
   fs.mkdirSync(dest, { recursive: true });
-  execFileSync('tar', ['-xf', zip, '-C', dest], { stdio: 'pipe' });
+  tar(['-xf', zip, '-C', dest]);
+}
+
+/* 真实 ZIP 解包（build/package-win.js 产出的是标准 zip，tar 读不了）。
+   只做本测试需要的事：按中央目录解出全部文件，支持 stored / deflate。 */
+function unzipTo(zipPath, dest) {
+  const zlib = require('zlib');
+  const buf = fs.readFileSync(zipPath);
+  let eocd = -1;
+  const stop = Math.max(0, buf.length - 66000);
+  for (let i = buf.length - 22; i >= stop; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('不是有效的 zip：找不到 EOCD');
+  const count = buf.readUInt16LE(eocd + 10);
+  let off = buf.readUInt32LE(eocd + 16);
+  for (let i = 0; i < count; i++) {
+    if (buf.readUInt32LE(off) !== 0x02014b50) throw new Error('中央目录损坏');
+    const method = buf.readUInt16LE(off + 10);
+    const compSize = buf.readUInt32LE(off + 20);
+    const nameLen = buf.readUInt16LE(off + 28);
+    const extraLen = buf.readUInt16LE(off + 30);
+    const commentLen = buf.readUInt16LE(off + 32);
+    const localOff = buf.readUInt32LE(off + 42);
+    const name = buf.toString('utf8', off + 46, off + 46 + nameLen);
+    off += 46 + nameLen + extraLen + commentLen;
+
+    const target = path.join(dest, name);
+    if (name.endsWith('/')) { fs.mkdirSync(target, { recursive: true }); continue; }
+    const lNameLen = buf.readUInt16LE(localOff + 26);
+    const lExtraLen = buf.readUInt16LE(localOff + 28);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    const raw = buf.subarray(dataStart, dataStart + compSize);
+    const data = method === 0 ? raw : zlib.inflateRawSync(raw);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, data);
+  }
 }
 
 function verifySha(zipPath, expected) {
@@ -181,7 +229,7 @@ const badStage = fs.mkdtempSync(path.join(os.tmpdir(), 'px-bad-'));
 fs.mkdirSync(path.join(badStage, 'resources', 'app'), { recursive: true });
 fs.writeFileSync(path.join(badStage, 'resources', 'app', 'readme.txt'), 'no main');
 const badZip = path.join(work, 'bad.zip');
-execFileSync('tar', ['-cf', badZip, '-C', badStage, 'resources'], { stdio: 'pipe' });
+tar(['-cf', badZip, '-C', badStage, 'resources']);
 fs.rmSync(badStage, { recursive: true, force: true });
 
 const badStageDir = path.join(work, 'bad-stage');
@@ -246,9 +294,20 @@ ok('公告按钮存在', !!doc.getElementById('btn-announce'));
 console.log('\n[H] 增量更新包');
 /* 从 dist 里自动找当前版本的增量包，避免硬编码版本号 */
 const distDir = path.join(ROOT, 'dist');
-const appZipName = fs.existsSync(distDir)
-  ? fs.readdirSync(distDir).filter(f => /^pixelizer-app-v[\d.]+\.zip$/.test(f))[0]
-  : null;
+const curVer = (() => {
+  try {
+    const m = fs.readFileSync(path.join(ROOT, 'data', 'releases.js'), 'utf8')
+      .match(/APP_VERSION\s*=\s*['"]([\d.]+)['"]/);
+    return m ? m[1] : '';
+  } catch (e) { return ''; }
+})();
+const appZips = fs.existsSync(distDir)
+  ? fs.readdirSync(distDir).filter(f => /^pixelizer-app-v[\d.]+\.zip$/.test(f))
+  : [];
+/* 优先取当前版本的包，找不到再退回任意一个（readdir 顺序不可靠） */
+const appZipName = appZips.find(f => f === 'pixelizer-app-v' + curVer + '.zip')
+  || appZips.sort().pop()
+  || null;
 const appZipPath = appZipName ? path.join(distDir, appZipName) : '';
 if (fs.existsSync(appZipPath)) {
   const size = fs.statSync(appZipPath).size;
@@ -259,7 +318,7 @@ if (fs.existsSync(appZipPath)) {
   /* 解出来检查必需文件 */
   const chk = fs.mkdtempSync(path.join(os.tmpdir(), 'px-zip-'));
   try {
-    execFileSync('tar', ['-xf', appZipPath, '-C', chk], { stdio: 'pipe' });
+    unzipTo(appZipPath, chk);
     const base = path.join(chk, 'resources', 'app');
     ok('含 main.js', fs.existsSync(path.join(base, 'main.js')));
     ok('含 updater.js（自动更新必需）', fs.existsSync(path.join(base, 'updater.js')));

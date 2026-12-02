@@ -51,7 +51,11 @@ console.log('       <script> 标签 ' + scripts.length + ' 个，外部引用 ' 
   ' 个，外部 CSS ' + links.length + ' 个');
 ok('没有外部脚本引用', external.length === 0, external.length);
 ok('没有外部 CSS 引用', links.length === 0, links.length);
-ok('含 39 段内联脚本注释', (htmlSrc.match(/===== (js|data)\//g) || []).length === 39,
+/* 内联段数应与源码的 <script src> 数量一致（新增脚本时不用改测试） */
+const srcScriptCount = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')
+  .match(/<script\s+src="/g) || []).length;
+ok('内联脚本段数与源码一致（' + srcScriptCount + ' 段）',
+  (htmlSrc.match(/===== (js|data)\//g) || []).length === srcScriptCount,
   (htmlSrc.match(/===== (js|data)\//g) || []).length);
 ok('没有 src="js/" 残留', !/src="js\//.test(htmlSrc));
 ok('没有 href="css/" 残留', !/href="css\//.test(htmlSrc));

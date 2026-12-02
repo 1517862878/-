@@ -13,6 +13,10 @@ $RECYCLE.BIN/
 !.vscode/launch.json
 !.vscode/tasks.json
 
+# ---- 工作区数据与临时截图 ----
+.workbuddy/
+.tmp_art/
+
 # ---- 测试与临时产物 ----
 test/out.zip
 test/chrome-out.txt

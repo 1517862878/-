@@ -368,6 +368,9 @@
     /* 卡牌编辑工作台（card-studio.js 在 boot.js 之前加载） */
     if (PX.cardStudio) PX.cardStudio.init();
 
+    /* 像素仓库（vault.js 在 boot.js 之前加载） */
+    if (PX.vault) PX.vault.init();
+
     /* 更新公告：顶栏版本号按钮 + 首次运行/升级后自动提示 */
     if (PX.announce) PX.announce.init();
 

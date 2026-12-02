@@ -540,6 +540,22 @@
 
   var pickCb = null;
 
+  /* 从像素仓库挑一张已存作品，替代本地文件 */
+  function pickVault(onPick) {
+    var b = mk('button', 'btn tiny wide ghost cstu-vault-btn', '从仓库选图…');
+    b.setAttribute('type', 'button');
+    b.addEventListener('click', function () {
+      if (!PX.vault) { toast('像素仓库未就绪'); return; }
+      PX.vault.open({
+        pick: function (src) {
+          onPick(src);
+          renderProps();
+        }
+      });
+    });
+    return b;
+  }
+
   function renderProps() {
     if (!el.props) return;
     el.props.innerHTML = '';
@@ -585,6 +601,7 @@
       var a = st.art;
       el.props.appendChild(mk('h4', 'cstu-sub', '插画开口'));
       el.props.appendChild(pickImage(function (src) { a.src = src; a.scale = 1; a.dx = 0; a.dy = 0; a.rot = 0; touch(); }));
+      el.props.appendChild(pickVault(function (src) { a.src = src; a.scale = 1; a.dx = 0; a.dy = 0; a.rot = 0; touch(); }));
       el.props.appendChild(selectRow('适配方式', [['cover', '填满（可能裁切）'], ['contain', '完整显示'], ['stretch', '拉伸变形']], a.fit, function (v) { a.fit = v; touch(); }));
       el.props.appendChild(rangeRow('缩放', a.scale, 0.2, 3, 0.01, function (v) { return Math.round(v * 100) + '%'; }, function (v) { a.scale = v; touch(); }));
       el.props.appendChild(rangeRow('左右', a.dx, -200, 200, 1, px, function (v) { a.dx = v; touch(); }));
@@ -621,6 +638,7 @@
       var ic = st.icons[slot.id];
       el.props.appendChild(mk('h4', 'cstu-sub', slot.label));
       el.props.appendChild(pickImage(function (src) { ic.src = src; ic.glyph = ''; touch(); }));
+      el.props.appendChild(pickVault(function (src) { ic.src = src; ic.glyph = ''; touch(); }));
       el.props.appendChild(textRow('或填一个符号', ic.glyph, function (v) { ic.glyph = v.slice(0, 2); touch(); }, '剑 / ⚔ / 火'));
       var chips = mk('div', 'cstu-chips');
       for (var gi = 0; gi < PX.CARD_GLYPHS.length; gi++) {
@@ -823,6 +841,25 @@
     } catch (e) { toast('导出失败：' + e.message); }
   }
 
+  /* ---------------- 存入像素仓库 ---------------- */
+
+  function stamp() {
+    var d = new Date();
+    function p2(n) { return n < 10 ? '0' + n : String(n); }
+    return p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' +
+      p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+
+  /* 把当前卡牌合成一张图，交给像素仓库去选板块 */
+  function saveToVault() {
+    if (!PX.vault) { toast('像素仓库未就绪'); return false; }
+    var out = compose();
+    if (!out || !out.canvas) { toast('当前环境不支持存入仓库', 'err'); return false; }
+    return PX.vault.saveCanvas(out.canvas, {
+      name: curCard().name + ' · ' + stamp()
+    });
+  }
+
   /* ---------------- 卡框切换 ---------------- */
 
   /* 切到另一张卡框；无效 id 静默忽略 */
@@ -895,6 +932,8 @@
     if (rs) rs.addEventListener('click', resetCard);
     var ex = byId('cstu-export');
     if (ex) ex.addEventListener('click', exportPNG);
+    var sv = byId('cstu-vault');
+    if (sv) sv.addEventListener('click', saveToVault);
     var imp = byId('cstu-region');
     if (imp) imp.addEventListener('click', function () { beginRegion(); });
 
@@ -933,6 +972,7 @@
     select: select,
     setCard: setCard,
     exportPNG: exportPNG,
+    saveToVault: saveToVault,
     compose: compose,
     renderToDataURL: renderToDataURL,
     getState: function () { return curState(); },

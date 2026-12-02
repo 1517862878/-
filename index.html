@@ -21,6 +21,7 @@
   <div class="topbar-right">
     <button id="btn-announce" class="btn version-btn" title="更新公告"></button>
     <button id="btn-card" class="btn">卡牌编辑</button>
+    <button id="btn-vault" class="btn">像素仓库</button>
     <button id="btn-add-folder" class="btn">＋ 添加文件夹</button>
     <button id="btn-clear" class="btn ghost">清空列表</button>
     <span class="sep"></span>
@@ -585,6 +586,7 @@
       <div class="cstu-top-actions">
         <button id="cstu-region" class="btn tiny ghost" title="在卡牌上框选一块区域做局部调色">＋ 框选调色</button>
         <button id="cstu-reset" class="btn tiny ghost">重置此卡</button>
+        <button id="cstu-vault" class="btn tiny ghost" title="把这张卡存进像素仓库">存入仓库</button>
         <button id="cstu-export" class="btn accent tiny">导出 PNG</button>
         <button id="cstu-close" class="cstu-x" title="关闭">×</button>
       </div>
@@ -605,6 +607,56 @@
   </div>
 </div>
 <input type="file" id="cstu-file" accept="image/*" hidden />
+
+<!-- ============ 像素仓库（角色 / 武器 / 法术 / 地表 / 英雄） ============ -->
+<div id="vault" class="vault" role="dialog" aria-modal="true" aria-labelledby="vault-title" hidden>
+  <div class="vault-shell">
+    <header class="vault-head">
+      <h2 id="vault-title">像素仓库</h2>
+      <div class="vault-tabs" id="vault-tabs"></div>
+      <button id="vault-close" class="cstu-x" title="关闭">×</button>
+    </header>
+    <div class="vault-pickbar" id="vault-pickbar" hidden>
+      <span>选图模式 · 点一张作品，直接放进卡牌编辑里的当前槽位</span>
+      <button id="vault-pick-cancel" class="btn tiny ghost">取消选图</button>
+    </div>
+    <div class="vault-body">
+      <div class="vault-grid" id="vault-grid"></div>
+      <div class="vault-empty" id="vault-empty" hidden>
+        <div class="ve-icon">▤</div>
+        <p>这个板块还是空的</p>
+        <p class="ve-sub">在「卡牌编辑」里做好卡牌，点顶部「存入仓库」，选一个板块就能存进来。</p>
+      </div>
+    </div>
+    <footer class="vault-foot">
+      <span id="vault-stat">—</span>
+      <span class="vault-hint">作品只存在本机浏览器（约 5MB），清理缓存会一起消失</span>
+    </footer>
+  </div>
+</div>
+
+<!-- 存入时选板块 -->
+<div id="vault-save" class="vault" role="dialog" aria-modal="true" aria-labelledby="vault-save-title" hidden>
+  <div class="vault-save-card">
+    <h3 id="vault-save-title">存入像素仓库</h3>
+    <p class="vault-save-lead">选一个板块，存放这张作品</p>
+    <div class="vault-save-preview"><img id="vault-save-thumb" alt="待存入的作品" /></div>
+    <label class="vault-save-field">作品名称
+      <input id="vault-save-name" type="text" maxlength="24" placeholder="给这张作品起个名字" />
+    </label>
+    <div class="vault-cats" id="vault-save-cats"></div>
+    <div class="vault-save-foot">
+      <button id="vault-save-cancel" class="btn tiny ghost">取消</button>
+      <button id="vault-save-ok" class="btn accent tiny">存入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 大图查看 -->
+<div id="vault-zoom" class="vault-zoom" hidden>
+  <img id="vault-zoom-img" alt="" />
+  <div class="vault-zoom-cap" id="vault-zoom-cap"></div>
+</div>
 
 <!-- ===== 脚本装载顺序（file:// 下必须用经典 script） ===== -->
 <script src="js/util/crc32.js"></script>
@@ -645,6 +697,7 @@
 <script src="js/pwa.js"></script>
 <script src="js/ui/onboarding.js"></script>
 <script src="js/ui/card-studio.js"></script>
+<script src="js/ui/vault.js"></script>
 <script src="js/boot.js"></script>
 </body>
 </html>
